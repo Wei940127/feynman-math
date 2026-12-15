@@ -62,7 +62,7 @@ export async function setup(actions){
  $('#atlasLink').onclick=()=>{if(!busy)show()}
  $('#file').multiple=true
  root.addEventListener('click',e=>handle(e).catch(err=>api.message(reason(err))))
- try{await init();if(books.length&&!busy&&!$('#home').hidden)show()}
+ try{await init();if(books.length&&!busy&&!$('#home').hidden){show();const last=books.find(b=>b.id===data.lastBook);if(last)await open(last).catch(e=>api.message(reason(e)))}}
  catch{api.message('浏览器无法使用本地书架。请允许网站使用本地存储。')}
 }
 function reason(e){
@@ -79,7 +79,7 @@ function reason(e){
 export async function upload(files,ocr=false){
  if(busy||!files.length)return
  busy=true;stop=false;clear()
- const before=nodes.length,notes=[]
+ filter='';const before=nodes.length,notes=[]
  for(const file of files){
   if(stop)break
   let b
@@ -97,6 +97,7 @@ export async function upload(files,ocr=false){
  try{await init()}catch(e){notes.push('书架读取失败：'+esc(reason(e)))}
  toast=notes.join('　')+'　·　地图净增 '+(nodes.length-before)+' 个节点'
  q='';mode='all';chosen=null;wide=false;view='graph';show()
+ if(filter&&!ocr&&!stop&&files.length===1&&books.some(b=>b.id===filter))await open(books.find(b=>b.id===filter)).catch(e=>api.message(reason(e)))
 }
 function show(){
  clear();build()
@@ -108,7 +109,7 @@ function show(){
  ${toast?'<p class="notice">'+toast+'</p>':''}
  <div class="atlasgrid${wide?" wide":""}"><aside><h3>我的书架</h3>${btn('全部教材','all',filter?'':'chosen')}
  ${books.map((t,j)=>btn('<span>'+fmt(t.title,25)+'</span><small>'+t.count+' 页 · '+t.nodes.filter(x=>!x.hidden&&!clutter(x)).length+' 个知识点</small>','shelf:'+j,t===b?'chosen':'')).join('')}
- ${b?btn('阅读原文 ↗','read')+btn('补充知识点','manual')+btn('设备端 AI 补提','ai')+(b.nodes.some(n=>n.hidden)?btn('恢复隐藏的候选','restore'):'')+btn('移出书架','remove'):''}
+ ${b?btn('打开双栏课本 ↗','read')+btn('补充知识点','manual')+btn('设备端 AI 补提','ai')+(b.nodes.some(n=>n.hidden)?btn('恢复隐藏的候选','restore'):'')+btn('移出书架','remove'):''}
  <hr><small>教材和学习档案只保存在当前浏览器。清理网站数据会丢失记录。</small>${btn('导出地图与档案','export')}${data.aliases.length?btn('撤销最近合并','undo'):''}
  </aside>
  <section class="space"><div class="controls"><input id="find" type="search" aria-label="搜索知识点" placeholder="搜索知识点…" value="${esc(q)}">${btn('聚焦','graph',view==='graph'?'chosen':'')}${btn('全景','full',view==='full'?'chosen':'')}${btn('列表','list',view==='list'?'chosen':'')}</div>
@@ -252,8 +253,31 @@ async function open(b,p){
  if(!f)return api.message('请重新添加原教材。')
  const raw=await api.parse(f,b.id)
  raw.match=lessons.map(l=>b.nodes.find(n=>n.name===l.name)?.p)
- hideAtlas();api.open(raw,p)
+ filter=b.id
+ data.lastBook=b.id;const memo=(data.reading??={})[b.id]??={clips:[],page:1}
+ raw.desk={memo,save,list:()=>b.nodes.filter(x=>!x.hidden&&!clutter(x)),add:async(name,page)=>{
+  const k=termKey(name,b.id)
+  let node=b.nodes.find(x=>x.k===k||x.name===name)
+  if(!node){node={k,name,g:6,manual:true,p:page,pages:[page],kind:'课本摘录',quote:''};b.nodes.push(node)}
+  node.hidden=false;node.manual=true
+  if(!node.pages.includes(page))node.pages.push(page)
+  await store([['books',b.id,b]])
+  return node
+ },learn:node=>{
+  build();chosen=nodes.find(n=>n.refs.some(r=>r.b===b&&r.k===node.k))
+  if(!chosen)return
+  selectedSrc=chosen.refs.findIndex(r=>r.b===b&&r.k===node.k)
+  clear();learn(chosen,chosen.refs[selectedSrc]).catch(e=>api.message(reason(e)))
+ }}
+ hideAtlas();api.open(raw,p||memo.page)
 }
+async function learn(n,r){
+  wide=false
+  if(courseIndex(n)>=0){hideAtlas();start(null,courseIndex(n));return}
+  const progress=data.progress[r.k]??={level:1,notes:[],step:0}
+  await save();cy?.destroy();cy=null
+  study(root,n,r,related(n),progress,save,show,()=>open(r.b,r.p),api.parse)
+ }
 async function handle(e){
  const button=e.target.closest('[data-a]');if(!button)return
  const [act,id]=button.dataset.a.split(':'),idx=+id
@@ -286,7 +310,7 @@ async function handle(e){
  }
  if(act==='fit')cy.fit(undefined,28)
  if(act==='plus'||act==='minus')cy.zoom({level:cy.zoom()*(act==='plus'?1.3:.77),renderedPosition:{x:cy.width()/2,y:cy.height()/2}})
- if(act==='read'||act==='open'||act==='p')return open(act==='read'?b:r.b,act==='read'?1:idx||r.p)
+ if(act==='read'||act==='open'||act==='p')return open(act==='read'?b:r.b,act==='read'?undefined:idx||r.p)
  if(act==='ai'){
   if(!await available())return api.message('当前浏览器没有可用的中文设备端模型。已保留本地规则提取结果。')
   if(!confirm('逐页查找遗漏的概念，可能需下载设备模型并耗时较长。教材仅在本机处理，结果需逐条确认。继续吗？'))return
@@ -310,13 +334,7 @@ async function handle(e){
   finally{busy=false}
  }
  if(act==='ocr'&&confirm('在此设备上逐页识别文字稀少的页面，可能耗时较长。继续吗？'))upload([await read('sources',b.id)],true)
- if(act==='learn'){
-  wide=false
-  if(courseIndex(n)>=0){hideAtlas();start(null,courseIndex(n));return}
-  const progress=data.progress[r.k]??={level:1,notes:[],step:0}
-  await save();cy?.destroy();cy=null
-  study(root,n,r,related(n),progress,save,show,()=>open(r.b,r.p),api.parse)
- }
+ if(act==='learn')return learn(n,r)
  if(act==='manual'){
   const title=prompt('补充一个知识点名称')?.trim()
   if(!title)return

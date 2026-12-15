@@ -1,14 +1,14 @@
 <!doctype html>
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>知页 · 费曼学习书桌</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="course.css?shot=1">
-<link rel="stylesheet" href="atlas.css?view=3"><script src="vendor/cytoscape.min.js"></script><header><nav>
+<link rel="stylesheet" href="atlas.css?view=3"><script src="vendor/cytoscape.min.js"></script><link rel="stylesheet" href="spread.css"><header><nav>
 <button class="brand" id="logo"><svg viewBox="0 0 44 40" width="41"><path fill="#184f46" d="M2 8q11 0 18 6v23Q11 32 2 32M42 12q-10 0-19 6v19q9-5 19-5"/><path fill="#e87241" d="M27 0q1 8 9 9-8 1-9 9-1-8-9-9 8-1 9-9"/></svg>知页</button>
 <button id="desk" class="active">我的书桌</button><button id="atlasLink">知识地图</button><button id="method">学习方法</button><button id="notes"><i data-icon="note"></i>学习笔记</button>
 </nav></header>
 <main id="home">
 <section class="intro"><div><div class="kicker">费曼学习法 &nbsp; / &nbsp; FEYNMAN TECHNIQUE</div>
 <h1>每读一本书，<br>让<span>知识连起来</span>。</h1>
-<p>先看整本书的知识地图，再挑一个问题开始。<br>读到下一本书时，看看哪些想法又相遇了。</p></div>
+<p>左边读课本，右边探索知识点。<br>读到下一本书时，看看哪些想法又相遇了。</p></div>
 <img src="books.svg" alt="摊开的书本、铅笔和几何图形"></section>
 <section class="entry">
 <div id="drop"><i data-icon="upload"></i><div><h2>拖放教材到这里</h2><small>可多选 PDF、TXT、Markdown</small></div>
@@ -20,15 +20,15 @@
 <input hidden type="file" id="file" accept=".pdf,.txt,.md,.markdown">
 <main hidden id="reader"><div class="toolbar"><button id="back">← 书桌</button><strong id="title"></strong><button id="outline">全书地图</button><button id="courseLink">有理数课程</button><small id="saved"></small></div>
 <div class="split"><section class="panel source">
-<div class="pager"><button id="prev">‹</button><label>第 <input id="page" type="number" min="1"> 页 / <span id="total"></span></label><button id="next">›</button><button id="zoom" title="切换放大">放大</button></div>
-<div id="paper"><canvas hidden></canvas><article></article></div>
+<div class="pager"><button id="prev">‹</button><label>第 <input id="page" type="number" min="1"> 页 / <span id="total"></span></label><button id="next">›</button><button id="zoom" title="切换放大">放大</button><button id="pen">框选高亮</button></div>
+<div id="paper"><div id="sheet"><canvas hidden></canvas><div id="ink"></div></div><article></article></div>
 <div hidden id="closed"><h2>先合上书，试着讲一遍</h2><p>记不清的地方，正好值得再读一次。</p><button id="peek">打开原页</button></div>
 </section>
-<section class="panel coach"><div id="tabs"></div>
+<section class="panel rail"><div id="railTabs"><button id="concepts">知识点</button><button id="writing">本页练习与笔记</button></div><div id="collection"></div><div class="coach" hidden><div id="tabs"></div>
 <label for="topic">这一页，我想讲清楚</label><input id="topic" maxlength="120" placeholder="输入概念或问题，例如负数相加">
 <h2 id="task"></h2><p id="hint"></p><div hidden id="recall"></div>
 <textarea id="answer"></textarea><div id="check"></div>
-<div class="actions"><button id="last">上一步</button><button class="primary" id="forward"></button></div></section></div></main>
+<div class="actions"><button id="last">上一步</button><button class="primary" id="forward"></button></div></div></section></div></main>
 <dialog><button id="close" aria-label="关闭">×</button><h2 id="modalTitle"></h2><div id="content"></div></dialog>
 <div id="status" role="status" hidden></div>
-<script type="module" src="app.js?shot=1"></script></html>
+<script type="module" src="app.js?desk=2"></script></html>

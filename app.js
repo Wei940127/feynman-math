@@ -1,4 +1,5 @@
-import {setup,upload,hideAtlas} from './atlas.js?shot=1'
+import {spread} from './spread.js'
+import {setup,upload,hideAtlas} from './atlas.js?desk=2'
 const $=s=>document.querySelector(s), el=(tag,str,parent)=>{const n=document.createElement(tag);n.textContent=str;parent.append(n);return n}
 const paths={note:'M5 3H20V21H5ZM9 3V21M12 9H17M12 13H16',upload:'M12 16V3M6 9L12 3L18 9M3 15V20Q3 21 5 21H19Q21 21 21 20V15',lock:'M5 10H19V21H5ZM8 10V7A4 4 0 0 1 16 7V10M12 14V17'}
 for(const i of document.querySelectorAll('i')){
@@ -62,9 +63,10 @@ async function page(n){
  if(!Number.isInteger(n)||n<1||n>book.count){$('#page').value=num;return}
  let rev=++revision;record=null;num=n;$('#page').value=n;$('#prev').disabled=n===1;$('#next').disabled=n===book.count
  $('#paper').hidden=false;$('#closed').hidden=true;$('.coach').inert=true;$('.coach').style.opacity=.35
- const canvas=$('canvas'),article=$('article')
+ const canvas=$('#sheet canvas'),article=$('#paper article')
  canvas.hidden=true;article.hidden=false;article.textContent='正在读取…';$('#zoom').hidden=!book.pdf
- let str=''
+ let str='',layout
+ $('#ink').replaceChildren();$('#collection').replaceChildren();$('#collection').inert=true;$('#pen').disabled=true
  try{
  if(book.pdf){
  const p=await book.pdf.getPage(n)
@@ -73,7 +75,7 @@ async function page(n){
  const c=document.createElement('canvas');c.width=view.width;c.height=view.height
  await p.render({canvasContext:c.getContext('2d'),viewport:view}).promise
  const items=(await p.getTextContent().catch(()=>({items:[]}))).items
- str=items.map(x=>x.str+(x.hasEOL?'\n':'')).join('')
+ layout={items,view};str=items.map(x=>x.str+(x.hasEOL?'\n':'')).join('')
  if(rev!==revision)return
  canvas.width=c.width;canvas.height=c.height;canvas.getContext('2d').drawImage(c,0,0);canvas.hidden=false;article.hidden=true
  }else{
@@ -90,17 +92,18 @@ async function page(n){
  $('#topic').value=record.topic;$('#saved').textContent=record.time?'已载入笔记':''
  $('.coach').inert=false;$('.coach').style.opacity=1
  go(record.step)
+ $('#collection').inert=false;spread(book,n,layout,page,message)
 }
 function openBook(b,p=1){
  book?.pdf?.destroy();book=b;$('#home').hidden=true;$('#reader').hidden=false;$('#title').textContent=b.title;$('#total').textContent=b.count;$('#page').max=b.count
- $('canvas').className='';$('#zoom').textContent='放大';window.scrollTo(0,0);page(p)
+ $('#sheet').className='';$('#zoom').textContent='放大';window.scrollTo(0,0);page(p)
 }
 $('#demo').onclick=()=>start()
 $('#courseLink').onclick=()=>start({page,match:book.match})
 $('#outline').onclick=()=>$('#atlasLink').click()
 $('#prev').onclick=()=>page(num-1);$('#next').onclick=()=>page(num+1)
 $('#page').onchange=e=>page(Number(e.target.value))
-$('#zoom').onclick=e=>e.currentTarget.textContent=$('canvas').classList.toggle('large')?'还原':'放大'
+$('#zoom').onclick=e=>e.currentTarget.textContent=$('#sheet').classList.toggle('large')?'还原':'放大'
 $('#back').onclick=$('#desk').onclick=$('#logo').onclick=()=>{hideAtlas();leave();revision++;book?.pdf?.destroy();book=null;record=null;$('#reader').hidden=true;$('#home').hidden=false;window.scrollTo(0,0)}
 async function parse(f,priorId){
  if(!/\.(pdf|txt|md|markdown)$/i.test(f.name))throw Error('格式')

@@ -1,3 +1,4 @@
+import {setup,upload,hideAtlas} from './atlas.js'
 const $=s=>document.querySelector(s), el=(tag,str,parent)=>{const n=document.createElement(tag);n.textContent=str;parent.append(n);return n}
 const paths={note:'M5 3H20V21H5ZM9 3V21M12 9H17M12 13H16',upload:'M12 16V3M6 9L12 3L18 9M3 15V20Q3 21 5 21H19Q21 21 21 20V15',lock:'M5 10H19V21H5ZM8 10V7A4 4 0 0 1 16 7V10M12 14V17'}
 for(const i of document.querySelectorAll('i')){
@@ -6,7 +7,7 @@ for(const i of document.querySelectorAll('i')){
 }
 const names=['探索','讲解','查漏','迁移']
 const steps=['先试一试','合书讲解','回看查漏','换题验证']
-import {start,leave} from './course.js'
+import {start,leave} from './course.js?atlas=1'
 import {lessons} from './unit.js'
 const overview=['认识学习路线','探索与讲授','练习与讲解','迁移与自查']
 const guide=['先看六个知识点，试一道起点题，缺什么就补什么。','移动数轴上的点，再从生活和数学两个角度理解。','完成两级练习，合上书讲一遍，比较后修改。','到新情境里检验想法，用综合任务找到薄弱点。']
@@ -90,61 +91,19 @@ async function page(n){
  $('.coach').inert=false;$('.coach').style.opacity=1
  go(record.step)
 }
-function openBook(b){
+function openBook(b,p=1){
  book?.pdf?.destroy();book=b;$('#home').hidden=true;$('#reader').hidden=false;$('#title').textContent=b.title;$('#total').textContent=b.count;$('#page').max=b.count
- $('canvas').className='';$('#zoom').textContent='放大';window.scrollTo(0,0);page(1)
+ $('canvas').className='';$('#zoom').textContent='放大';window.scrollTo(0,0);page(p)
 }
 $('#demo').onclick=()=>start()
 $('#courseLink').onclick=()=>start({page,match:book.match})
-$('#outline').onclick=()=>outline(book)
-async function outline(b,all=false){
- modal('教材目录与知识点')
- const p=el('p','在本机识别标题…',content)
- if(!b.entries||all){
- b.entries??=[];b.match??=[]
- const words=['正数和负数','有理数的分类','数轴','相反数','绝对值','有理数的大小比较']
- for(let n=(b.scanned||0)+1;n<=(all?b.count:Math.min(b.count,40));n++){
- if(b!==book||!p.isConnected||!$('dialog').open)return
- b.scanned=n
- if(n%5===0)p.textContent='正在本机读取第 '+n+' / '+b.count+' 页。关闭可暂停。'
- let t=b.pages?.[n-1]||''
- if(b.pdf)try{
- const pg=await b.pdf.getPage(n)
- t=(await pg.getTextContent()).items.map(v=>v.str+(v.hasEOL?'\n':'')).join('')
- }catch{continue}
- const a=t.normalize('NFKC').replace(/\s/g,'')
- if(/目录第一章有理数.*第二章有理数的运算/.test(a)&&a.includes('正数和负数')&&a.includes('有理数及其大小比较')&&b.count>=30&&n===5){
- b.match=[9,14,16,18,20,22]
- }
- if(!a.includes('目录')){
- words.forEach((w,k)=>{if(a.includes(w)&&!b.match[k])b.match[k]=n})
- const title=t.split('\n').map(x=>x.replace(/^#+\s*/,'').trim()).find(x=>x.length>=2&&x.length<35&&!b.entries.some(z=>z.title===x))
- if(title&&!b.entries.some(z=>z.title===title))b.entries.push({n,title})
- }
- }
- }
- if(book!==b||!p.isConnected)return
- p.textContent='已初筛 '+b.scanned+' / '+b.count+' 页，页码按文件计算。扫描页可直接阅读。'
- if(b.scanned<b.count)el('button','继续提取全书标题',content).onclick=()=>outline(b,true)
- if(b.match.some(Boolean)){
- el('button','进入配套课程 · 人教版有理数 →',content).onclick=()=>{$('dialog').close();$('#courseLink').click()}
- el('p','以下为可能相关的原文页，配套课程使用独立编写的例题。',content)
- lessons.forEach((x,k)=>{if(b.match[k])jump(x.name,b.match[k])})
- }
- el('h3','原文标题预览',content)
- if(!b.entries.length)el('p','未识别到标题。可手动翻页，或在工具栏选择有理数课程。',content)
- b.entries.forEach(x=>jump(x.title,x.n))
- function jump(title,n){el('button',title+' · 第 '+n+' 页',content).onclick=()=>{$('dialog').close();page(n)}}
-}
+$('#outline').onclick=()=>$('#atlasLink').click()
 $('#prev').onclick=()=>page(num-1);$('#next').onclick=()=>page(num+1)
 $('#page').onchange=e=>page(Number(e.target.value))
 $('#zoom').onclick=e=>e.currentTarget.textContent=$('canvas').classList.toggle('large')?'还原':'放大'
-$('#back').onclick=$('#desk').onclick=$('#logo').onclick=()=>{leave();revision++;book?.pdf?.destroy();book=null;record=null;$('#reader').hidden=true;$('#home').hidden=false;window.scrollTo(0,0)}
-async function upload(f){
- if(!f)return
- if(!/\.(pdf|txt|md|markdown)$/i.test(f.name))return message('请选择 PDF、TXT 或 Markdown 文件。')
- $('#pick').disabled=true;message('正在本机打开教材…')
- try{
+$('#back').onclick=$('#desk').onclick=$('#logo').onclick=()=>{hideAtlas();leave();revision++;book?.pdf?.destroy();book=null;record=null;$('#reader').hidden=true;$('#home').hidden=false;window.scrollTo(0,0)}
+async function parse(f){
+ if(!/\.(pdf|txt|md|markdown)$/i.test(f.name))throw Error('格式')
  const data=await f.arrayBuffer()
  const id=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data))).join('-')
  const b={title:f.name,id}
@@ -161,21 +120,19 @@ async function upload(f){
  }
  b.count=b.pages.length
  }
- if(!b.count)return message('没有找到可阅读的内容。')
- $('#status').hidden=true;openBook(b);outline(b)
- }catch(e){message(e.name==='PasswordException'?'请使用未加密的 PDF。':'打开失败，请检查文件是否完整并使用 HTTPS 或 localhost。')}
- finally{$('#pick').disabled=false}
+ if(!b.count)throw Error('空教材')
+ return b
 }
 $('#pick').onclick=()=>$('#file').click()
-$('#file').onchange=e=>{upload(e.target.files[0]);e.target.value=''}
+$('#file').onchange=e=>{upload([...e.target.files]);e.target.value=''}
 const drop=$('#drop')
 drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')}
 drop.ondragleave=()=>drop.classList.remove('over')
-drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');if(!$('#pick').disabled)upload(e.dataTransfer.files[0])}
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');if(!$('#pick').disabled)upload([...e.dataTransfer.files])}
 const content=$('#content')
 function modal(t){$('#modalTitle').textContent=t;content.replaceChildren();if(!$('dialog').open)$('dialog').showModal()}
 $('#close').onclick=()=>$('dialog').close()
-$('#method').onclick=()=>{modal('怎样用知页学习？');overview.forEach((s,i)=>{el('h3',(i+1)+'  '+s,content);el('p',guide[i],content)});el('p','完整教学目前覆盖人教版七上第一章。其他章节可使用原文阅读与四步笔记。设备端 AI 需浏览器支持中文模型，默认使用本地课程讲解。',content)}
+$('#method').onclick=()=>{modal('怎样用知页学习？');overview.forEach((s,i)=>{el('h3',(i+1)+'  '+s,content);el('p',guide[i],content)});el('p','完整教学目前覆盖人教版七上第一章。其他章节由本机初筛知识点并提供八步自学任务。教材原件存入浏览器书架。设备端 AI 需浏览器支持中文模型，默认使用本地课程讲解。',content)}
 function showNote(r){
  el('h3',r.title+' · 第 '+r.num+' 页',content);el('p',r.topic,content)
  r.answers.forEach((a,i)=>el('pre',steps[i]+'\n'+(a||'尚未填写'),content))
@@ -197,3 +154,5 @@ $('#notes').onclick=()=>{
  r.answers.forEach((a,j)=>{if(a)el('pre',steps[j]+'\n'+a,d)})
  }
 }
+
+setup({parse,open:openBook,message})

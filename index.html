@@ -1,24 +1,24 @@
 <!doctype html>
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>知页 · 费曼学习书桌</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="course.css">
-<header><nav>
+<link rel="stylesheet" href="atlas.css"><script src="vendor/cytoscape.min.js"></script><header><nav>
 <button class="brand" id="logo"><svg viewBox="0 0 44 40" width="41"><path fill="#184f46" d="M2 8q11 0 18 6v23Q11 32 2 32M42 12q-10 0-19 6v19q9-5 19-5"/><path fill="#e87241" d="M27 0q1 8 9 9-8 1-9 9-1-8-9-9 8-1 9-9"/></svg>知页</button>
-<button id="desk" class="active">我的书桌</button><button id="method">学习方法</button><button id="notes"><i data-icon="note"></i>学习笔记</button>
+<button id="desk" class="active">我的书桌</button><button id="atlasLink">知识地图</button><button id="method">学习方法</button><button id="notes"><i data-icon="note"></i>学习笔记</button>
 </nav></header>
 <main id="home">
 <section class="intro"><div><div class="kicker">费曼学习法 &nbsp; / &nbsp; FEYNMAN TECHNIQUE</div>
-<h1>学懂有理数，<br>从<span>动手探索</span>开始。</h1>
-<p>先看看这章要学什么，再跟着数轴做实验。<br>学会以后，试着用自己的话讲给朋友听。</p></div>
+<h1>每读一本书，<br>让<span>知识连起来</span>。</h1>
+<p>先看整本书的知识地图，再挑一个问题开始。<br>读到下一本书时，看看哪些想法又相遇了。</p></div>
 <img src="books.svg" alt="摊开的书本、铅笔和几何图形"></section>
 <section class="entry">
-<div id="drop"><i data-icon="upload"></i><div><h2>拖放教材到这里</h2><small>支持 PDF、TXT、Markdown</small></div>
+<div id="drop"><i data-icon="upload"></i><div><h2>拖放教材到这里</h2><small>可多选 PDF、TXT、Markdown</small></div>
 <button class="primary" id="pick">选择文件 <b>＋</b></button></div>
-<button id="demo"><div class="cover">数学<em>7</em></div><div><small>七年级上 · 完整单元</small><h3>第一章　有理数</h3><strong>打开知识地图 →</strong></div></button></section>
-<div class="safe"><i data-icon="lock"></i>教材仅在当前浏览器中读取，笔记保存在本机</div>
-<section id="steps"><h2>从认识一个数，到讲清一个道理</h2><div id="cards"></div></section>
+<button id="demo"><div class="cover">数学<em>7</em></div><div><small>七年级上 · 完整单元</small><h3>第一章　有理数</h3><strong>体验完整课程 →</strong></div></button></section>
+<div class="safe"><i data-icon="lock"></i>教材原件、地图与笔记存入本机浏览器，不上传服务器</div>
+<section id="steps"><h2>选一个知识点，开始八步学习</h2><div id="cards"></div></section>
 </main>
 <input hidden type="file" id="file" accept=".pdf,.txt,.md,.markdown">
-<main hidden id="reader"><div class="toolbar"><button id="back">← 书桌</button><strong id="title"></strong><button id="outline">目录</button><button id="courseLink">有理数课程</button><small id="saved"></small></div>
+<main hidden id="reader"><div class="toolbar"><button id="back">← 书桌</button><strong id="title"></strong><button id="outline">全书地图</button><button id="courseLink">有理数课程</button><small id="saved"></small></div>
 <div class="split"><section class="panel source">
 <div class="pager"><button id="prev">‹</button><label>第 <input id="page" type="number" min="1"> 页 / <span id="total"></span></label><button id="next">›</button><button id="zoom" title="切换放大">放大</button></div>
 <div id="paper"><canvas hidden></canvas><article></article></div>
@@ -31,4 +31,4 @@
 <div class="actions"><button id="last">上一步</button><button class="primary" id="forward"></button></div></section></div></main>
 <dialog><button id="close" aria-label="关闭">×</button><h2 id="modalTitle"></h2><div id="content"></div></dialog>
 <div id="status" role="status" hidden></div>
-<script type="module" src="app.js"></script></html>
+<script type="module" src="app.js?atlas=1"></script></html>

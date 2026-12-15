@@ -197,5 +197,6 @@ root.onclick=e=>{
  a.href=URL.createObjectURL(new Blob([md],{type:'text/markdown'}));a.download='有理数学习档案.md';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
  }
 }
-export function start(src=null){source=src;map()}
+export function start(src=null,index=-1){source=src;if(index>=0)lesson(index);else map()}
+export function lessonProgress(j){const v=state.items[j];return v?.verified?3:v?.explained?2:v?.started?1:0}
 export function leave(){serial++;root.hidden=true;source=null}

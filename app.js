@@ -1,4 +1,4 @@
-import {setup,upload,hideAtlas} from './atlas.js?view=3'
+import {setup,upload,hideAtlas} from './atlas.js?visual=4'
 const $=s=>document.querySelector(s), el=(tag,str,parent)=>{const n=document.createElement(tag);n.textContent=str;parent.append(n);return n}
 const paths={note:'M5 3H20V21H5ZM9 3V21M12 9H17M12 13H16',upload:'M12 16V3M6 9L12 3L18 9M3 15V20Q3 21 5 21H19Q21 21 21 20V15',lock:'M5 10H19V21H5ZM8 10V7A4 4 0 0 1 16 7V10M12 14V17'}
 for(const i of document.querySelectorAll('i')){
@@ -7,7 +7,7 @@ for(const i of document.querySelectorAll('i')){
 }
 const names=['探索','讲解','查漏','迁移']
 const steps=['先试一试','合书讲解','回看查漏','换题验证']
-import {start,leave} from './course.js?atlas=1'
+import {start,leave} from './course.js?visual=4'
 import {lessons} from './unit.js'
 const overview=['认识学习路线','探索与讲授','练习与讲解','迁移与自查']
 const guide=['先看六个知识点，试一道起点题，缺什么就补什么。','移动数轴上的点，再从生活和数学两个角度理解。','完成两级练习，合上书讲一遍，比较后修改。','到新情境里检验想法，用综合任务找到薄弱点。']

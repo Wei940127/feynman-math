@@ -1,3 +1,4 @@
+import {visual} from './visuals.js'
 import {lessons as L,finalTask} from './unit.js'
 import {localAnswer} from './tutor.js'
 const $=s=>document.querySelector(s),root=document.createElement('main')
@@ -40,7 +41,7 @@ function lesson(j,at){
  display(`<div class="unitbar">${button('← 知识地图','map')}<strong>${number(i+1)}　${l.name}</strong><small>课本第 ${l.pages} 页</small>${source?button(page?'对照原文':'打开教材','book:'+i):''}</div>
  <div class="study"><aside><h3>这节怎么学</h3>${stages.map((name,k)=>button(number(k+1)+'　'+name,'step:'+k,k===s?'selected':'')).join('')}
  <div class="links">先修知识<br>${l.deps.map(k=>button(L[k].name+' ↗','lesson:'+k)).join('')||'小学的数量与方向'}</div></aside>
- <section id="work"><div class="kicker">第 ${s+1} 步　/　8</div><h2>${stages[s]}</h2><div id="body"></div><div id="move"></div></section>
+ <section id="work"><div class="kicker">第 ${s+1} 步　/　8${[0,3,4].includes(s)?"　·　"+stages[s]:""}</div><h2>${stages[s]}</h2><div id="body"></div><div id="move"></div></section>
  <aside class="tutor"><h3>✦　随身老师</h3><p>说说你卡在哪里，或选一个问题。</p>
  ${button('换一个例子','other')}${button('哪里容易出错？','trap')}${button('给我一个小提示','clue')}
  <div id="reply" aria-live="polite"></div>
@@ -48,12 +49,7 @@ function lesson(j,at){
  <small id="model">本地问答 · 检索课程讲解与计算</small></aside></div>`)
  if(innerWidth<=720)$('.selected').scrollIntoView({block:'nearest',inline:'center'})
  const body=$('#body')
- body.innerHTML=[
- '<p class="story">'+l.story+'</p><h3>今天你能学会</h3><p>'+l.goal+'。先想一想，猜错也没关系。</p>',
- '', '', '<p class="story">'+l.teach+'</p><h3>再看开头的问题</h3><p>'+l.story+'</p><p>'+['先约定上涨为正，记录 +3 和 −3。','整数抽屉放 0 和 −2，另外一格放 0.5 和 25%。','先说明起点、方向和每格代表的长度，才能找到位置。','原点右侧同样远的点是 3。','两人距学校都是 3 个单位。','室外更暖，−2 在 −5 的右边。'][i]+'</p>',
- '<p class="story">'+l.alt+'</p><h3>小心这个想法</h3><p>'+l.trap+'</p>',
- '', '', ''
- ][s]
+ if([0,3,4].includes(s))visual(body,i,s,l)
  if(s===1)quiz(l.pre,'pre')
  if(s===3)body.insertAdjacentHTML('beforeend',button('再给我讲一遍','teach','primary'))
  if(s===2)axis()
@@ -104,7 +100,7 @@ function explain(){
 function review(){
  const a=d.say||'',missing=l.keys.find(k=>!new RegExp(k).test(a))
  if(a.trim().length<6){$('#review').textContent='先写一个完整的想法。可以从“举个例子”开始。';return}
- $('#review').innerHTML='<p>'+(missing?'还没看到关于“'+missing.split('|')[0]+'”的说法。能补充吗？':'已提到相关词语。请核对意思是否正确。')+'</p><small>关键词只能帮助查漏，不能判断整段话对错。</small><p>'+l.teach+'</p><p>'+l.trap+'</p>'+button('我已对照检查并举例','checked')+button('请老师追问','follow')
+ $('#review').innerHTML='<p>'+(missing?'还没看到关于“'+missing.split('|')[0]+'”的说法。能补充吗？':'已提到相关词语。请核对意思是否正确。')+'</p><small>关键词只能帮助查漏，不能判断整段话对错。</small><details><summary>核对概念与易错点</summary>'+l.teach+'<br>'+l.trap+'</details>'+button('我已对照检查并举例','checked')+button('请老师追问','follow')
 }
 function numeric(box,q,ok,success,onMiss=()=>{}){
  box.innerHTML='<p>'+q[0]+'</p>'+(ok?'<div class="story">✓ '+q[1]+'　'+q[3]+'</div>':'<form class="numform"><input aria-label="数字答案" placeholder="只填数字，可含负号或小数" required><button class="primary">检验</button></form><div id="feed" role="status"></div><details><summary>需要一点提示</summary>'+q[2]+'</details>')
@@ -187,6 +183,7 @@ root.onclick=e=>{
  if(act==='review')review()
  if(act==='checked'){d.explained=true;save();move();b.textContent='✓ 已自查'}
  if(act==='follow'){$('#ask textarea').value='检查我的讲解：'+d.say;ask();$('#reply').scrollIntoView({block:'nearest'})}
+ if(act==='clue'&&s===0){$('#reply').textContent=['先比较箭头。哪个方向和规定的正方向相反？','试着把 25% 写成分数。','从车站向东数三个间隔。','想象把数轴沿 0 对折。','分别数一数到学校有几格。','从 −5 向右找 −2。'][i];return}
  if(['other','trap','clue'].includes(act))$('#reply').textContent=act==='other'?l.alt:act==='trap'?l.trap:s===7?l.transfer[2]:s===2?'目标坐标是 '+l.target+'。从 0 向'+(l.target<0?'左':'右')+'找。':s===5?(d.easy?l.hard:l.easy)[3]:l.pre[3]
  if(act==='final')finish()
  if(act==='retry'){state.final=[];state.missed={};save();finish()}

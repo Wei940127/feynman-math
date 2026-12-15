@@ -40,3 +40,47 @@
 #content>button{display:block;margin:6px 0;text-align:left}
 @media(max-width:1000px){.route{grid-template-columns:1fr 1fr}.study{grid-template-columns:175px minmax(0,1fr)}.tutor{grid-column:1/-1;margin-bottom:16px}.toolbar{flex-wrap:wrap}.toolbar strong{min-width:100px}}
 @media(max-width:720px){.route,.study{grid-template-columns:1fr;gap:10px}.study aside:first-child{display:flex;overflow:auto;padding:6px}.study aside:first-child h3,.links{display:none}.study aside:first-child button{flex:none;width:auto;white-space:nowrap;margin:0}.banner{padding:22px}.banner h1{font-size:32px}.dial{width:78px;position:absolute;right:15px;top:15px}.dial b{font-size:17px}.dial div{font-size:10px}.banner p{font-size:14px;margin-top:22px}.banner .kicker{letter-spacing:0;font-size:11px}.finish{display:block;padding:20px}.finish button{margin-top:14px}.unitbar{gap:6px;font-size:14px}.unitbar small{display:block}.numform{gap:6px}#work{padding:18px}#move button{padding:10px 7px;font-size:14px}.node{padding:15px}.node strong{font-size:16px}#line i{font-size:12px}.study #work p{font-size:16px}#unit footer{font-size:12px}.toolbar{font-size:13px}#reply{max-height:none}}
+
+/* Concept illustrations and progressive explanations */
+.study #work{padding:clamp(19px,2.4vw,34px);container-type:inline-size}
+.study #work h2{font-size:clamp(21px,4.2cqw,27px);line-height:1.48;margin:8px 0 18px}
+.lakes,.vOptions,.values,.tokens{display:flex;gap:14px}
+.lake,.vOptions button,.values>div,.tokens span{min-width:0;flex:1;text-align:center}
+.lake{border-radius:16px;overflow:hidden;border:1px solid #dce7e2;font-size:16px;background:#f6faf8;font-weight:bold}
+.lake:last-child{background:#fff7ef;border-color:#f1e5d6}
+.lake svg{display:block;width:100%}
+.lake div{padding:6px 0}
+.lake strong{font:bold 25px Georgia}
+.vAsk{font-size:17px;font-weight:600;line-height:1.65;margin:20px 0 12px}
+.vOptions{gap:10px}
+.vOptions button{border:1px solid #bfcfc7;border-radius:12px;min-height:47px;font-weight:600;padding:8px 4px}
+.vOptions button:hover,.vOptions .yes{border-color:#157362;background:#e9f6f0}
+.vOptions .retry{color:#aa491b;background:#fff5e9;border-color:#e7a078}
+.vFeedback:not(:empty){margin-top:12px;color:#20594d;background:#eff5eb;font-size:15px;padding:9px 13px;border-radius:10px}
+.goal{font-size:14px;color:#4d665e;display:flex;align-items:center;gap:9px;margin-top:18px}
+.goal span{background:#eef2eb;color:#366254;font-size:12px;font-weight:600;border-radius:5px;padding:2px 7px;flex-shrink:0}
+#work #move{margin-top:20px}
+.numberScene{border:1px solid #dbe9e2;background:#f4f9f6;border-radius:16px;width:100%}
+.numberScene text{text-anchor:middle;fill:#2b4940;font-size:19px}
+.tokens{padding:24px 6%;background:#f0f5ef;border-radius:16px}
+.tokens span{background:white;border:1px solid #d8e6dc;box-shadow:0 3px 0 #d8e6dc;border-radius:10px;padding:16px 0;font:bold clamp(16px,4cqw,26px) Georgia}
+.values{margin:16px 0;gap:10px}
+.values>div{border-radius:12px;padding:14px 3px;background:#eef5ef;display:grid;align-content:center;gap:4px}
+.values span{font-size:14px;color:#4f685e}
+.values strong{font-size:clamp(15px,3.4cqw,22px)}
+.pitfall,.keyPoint,.taskLines>div{display:block;padding:12px 15px;background:#fff5e5;border-radius:12px;line-height:1.75;color:#5c4329;margin:12px 0}
+.pitfall strong{display:block;color:#a34a23;margin-bottom:5px}
+#work .readMore{font-size:15px;line-height:1.95;border:0;padding:9px 0;margin-bottom:10px}
+.readMore>div{margin-top:10px;padding:12px 15px;background:#f5f7f4;color:#3e514b;border-radius:10px;overflow-wrap:anywhere}
+.readMore mark{background:#ffedb8}
+.taskLines>div{display:flex;gap:10px;align-items:baseline;background:#f2f6ef;color:#274b3e}
+.taskLines b{display:grid;place-items:center;flex:none;font:600 14px Georgia;width:23px;height:23px;background:#d4e8da;border-radius:50%;padding:0}
+@container (max-width:420px){
+ .lakes,.values,.vOptions,.tokens{gap:6px}
+ .lake div,.values span{font-size:12px}.lake strong{font-size:18px}
+ .vOptions button{font-size:14px}
+ .lake svg text{font-size:15px}
+ .vAsk{font-size:16px}
+ .goal{font-size:13px}
+ .numberScene text{font-size:22px}
+}

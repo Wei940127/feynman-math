@@ -2,8 +2,8 @@ import {read,store,indexBook,temporary} from './shelf.js?import=2'
 import {knownEdition} from './lu7.js'
 import {links,termKey} from './extract.js'
 import {lessons} from './unit.js'
-import {start,leave,lessonProgress} from './course.js?atlas=1'
-import {study} from './study.js'
+import {start,leave,lessonProgress} from './course.js?visual=4'
+import {study} from './study.js?visual=4'
 import {available,suggest} from './enrich.js'
 const $=s=>document.querySelector(s),root=document.createElement('main')
 root.id='atlas';root.hidden=true;document.body.append(root)

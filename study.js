@@ -4,6 +4,7 @@ export function study(root,n,r,edges,state,save,back,open){
  const pre=edges.find(e=>e.to===n&&e.t==='先修')?.from
  const bridge=edges.find(e=>e.t==='应用'||e.t==='我的联系')
  const other=bridge&&(bridge.from===n?bridge.to:bridge.from)
+ const locator=r.quote?.startsWith('本节定位')
  const source=r.quote||'请先打开原页阅读，或回到书架识别扫描页。'
  const contrast=n.refs.find(x=>x.b!==r.b)
  const target='「'+n.name+'」'
@@ -16,16 +17,24 @@ export function study(root,n,r,edges,state,save,back,open){
   '基础题：补全下方片段中空缺的概念，再展开核对。挑战题：改变原例的一个条件，重新求解或找出反例。写下理由。',
   '不看书向同伴解释'+target+'。说清含义、例子和一个易错点。写完再展开原文检查。',
   other?'把'+target+'用在「'+other.name+'」中。自拟一个不同情境的问题，给出解答并检验。':'把'+target+'搬到新的情境中。自己提出一个问题、作答，再用不同方法核对结论。']
+ if(locator||!r.quote){
+  tasks[0]='先打开原页看一个例子。'+target+'能帮你解决什么问题？'
+  tasks[5]='找一道例题，遮住解答自己试试。改一个条件，答案会怎样变化？'
+ }
+ function excerpt(t){
+  const safe=esc(t).replaceAll(esc(n.name),val=>'<mark>'+val+'</mark>')
+  return '<details class="readMore"><summary>展开教材片段</summary><div>'+safe+'</div></details>'
+ }
  let step=state.step||0
  function render(){
   const reveal=step===6||step===5
-  const cloze=source.includes(n.name)?source.replaceAll(n.name,'______'):'本页需要解释的概念是 ______。'
+  const cloze=!locator&&source.includes(n.name)?source.replaceAll(n.name,'______'):'本页需要解释的概念是 ______。'
   root.innerHTML=`<div class="unitbar"><button id="returnMap">← 知识地图</button><strong>${esc(n.name)}</strong><button id="orig">原文 · 第 ${r.p} 页 ↗</button></div>
   <div class="study"><aside>${stages.map((t,i)=>'<button data-step="'+i+'" class="'+(i===step?'selected':'')+'">'+(i+1)+'　'+t+'</button>').join('')}</aside>
   <section id="work"><small>${esc(r.b.title)} · 自主学习</small><h2>${stages[step]}</h2>
-  <p>${esc(tasks[step])}</p>
-  ${reveal?(step===5?'<div class="story">'+esc(cloze)+'</div>':''):'<div class="story">'+esc(source)+'</div>'}
-  ${step===4&&contrast?'<p>'+esc(contrast.b.title)+'</p><div class="story">'+esc(contrast.quote)+'</div>':''}
+  <div class="taskLines">${tasks[step].split(/(?<=[。？])/).filter(Boolean).map((v,j)=>'<div><b>'+(j+1)+'</b>'+esc(v)+'</div>').join('')}</div>
+  ${reveal?(step===5?'<div class="story">'+esc(cloze)+'</div>':''):locator||!r.quote?'<button class="keyPoint" id="jumpPage">打开第 '+r.p+' 页，对照原文 ↗</button>':excerpt(source)}
+  ${step===4&&contrast?'<small>'+esc(contrast.b.title)+'</small>'+excerpt(contrast.quote):''}
   <textarea rows="6" id="response" placeholder="写下自己的思路、例子或问题…"></textarea>
   ${reveal?'<details><summary>对照原文</summary>'+esc(source)+'</details>':''}
   <div id="move"><button id="prior">上一步</button><button class="primary" id="continue">${step===7?'完成自查':'下一步 →'}</button></div><p id="notice"></p></section>
@@ -35,7 +44,7 @@ export function study(root,n,r,edges,state,save,back,open){
   input.oninput=()=>{state.notes[step]=input.value;state.level=1;save()}
   const go=i=>{step=state.step=i;save();render()}
   root.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>go(+b.dataset.step))
-  $('#returnMap').onclick=back;$('#orig').onclick=open;$('#prior').onclick=()=>step?go(step-1):back()
+  if($('#jumpPage'))$('#jumpPage').onclick=open;$('#returnMap').onclick=back;$('#orig').onclick=open;$('#prior').onclick=()=>step?go(step-1):back()
   $('#continue').onclick=()=>{
    if(step<7)return go(step+1)
    const missing=stages.findIndex((_,i)=>!state.notes[i]?.trim())

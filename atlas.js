@@ -200,7 +200,7 @@ function overview(area){
   const side=pair&&heights[0]>heights[1]?1:0
   const y=heights[side],x0=side*(cols*182+58)
   const parent='group'+side+'-'+y
-  elements.push({data:{id:parent,label:label.replace('鲁教版 · ','')},grabbable:false,selectable:false,classes:'cluster'})
+  elements.push({data:{id:parent,color:'#dce7de',label:label.replace('鲁教版 · ','')},grabbable:false,selectable:false,classes:'cluster'})
   children.forEach((n,j)=>{
    const chars=Array.from(n.name)
    const text=chars.slice(0,20).map((v,k)=>(k&&k%7===0?'\n':'')+v).join('')+(chars.length>20?'…':'')

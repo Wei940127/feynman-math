@@ -1,3 +1,4 @@
+import {library} from './library.js'
 import {mountShot,isPdf} from './shot.js'
 import {read,store,indexBook,temporary} from './shelf.js?shot=1'
 import {knownEdition} from './lu7.js'
@@ -62,8 +63,14 @@ export async function setup(actions){
  $('#atlasLink').onclick=()=>{if(!busy)show()}
  $('#file').multiple=true
  root.addEventListener('click',e=>handle(e).catch(err=>api.message(reason(err))))
- try{await init();if(books.length&&!busy&&!$('#home').hidden){show();const last=books.find(b=>b.id===data.lastBook);if(last)await open(last).catch(e=>api.message(reason(e)))}}
+ try{await init();if(!busy&&!$('#home').hidden)renderDesk()}
  catch{api.message('浏览器无法使用本地书架。请允许网站使用本地存储。')}
+}
+export function renderDesk(){
+ if(!api)return
+ library(books,data,api.parse,async b=>{
+  try{await open(b)}catch(e){api.message(reason(e))}
+ },temporary)
 }
 function reason(e){
  const message=e?.message||''
@@ -255,6 +262,7 @@ async function open(b,p){
  raw.match=lessons.map(l=>b.nodes.find(n=>n.name===l.name)?.p)
  filter=b.id
  data.lastBook=b.id;const memo=(data.reading??={})[b.id]??={clips:[],page:1}
+ memo.opened=Date.now()
  raw.desk={memo,save,list:()=>b.nodes.filter(x=>!x.hidden&&!clutter(x)),add:async(name,page)=>{
   const k=termKey(name,b.id)
   let node=b.nodes.find(x=>x.k===k||x.name===name)

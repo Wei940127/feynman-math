@@ -1,5 +1,5 @@
 import {spread} from './spread.js'
-import {setup,upload,hideAtlas} from './atlas.js?desk=2'
+import {setup,upload,hideAtlas,renderDesk} from './atlas.js?library=1'
 const $=s=>document.querySelector(s), el=(tag,str,parent)=>{const n=document.createElement(tag);n.textContent=str;parent.append(n);return n}
 const paths={note:'M5 3H20V21H5ZM9 3V21M12 9H17M12 13H16',upload:'M12 16V3M6 9L12 3L18 9M3 15V20Q3 21 5 21H19Q21 21 21 20V15',lock:'M5 10H19V21H5ZM8 10V7A4 4 0 0 1 16 7V10M12 14V17'}
 for(const i of document.querySelectorAll('i')){
@@ -104,7 +104,7 @@ $('#outline').onclick=()=>$('#atlasLink').click()
 $('#prev').onclick=()=>page(num-1);$('#next').onclick=()=>page(num+1)
 $('#page').onchange=e=>page(Number(e.target.value))
 $('#zoom').onclick=e=>e.currentTarget.textContent=$('#sheet').classList.toggle('large')?'还原':'放大'
-$('#back').onclick=$('#desk').onclick=$('#logo').onclick=()=>{hideAtlas();leave();revision++;book?.pdf?.destroy();book=null;record=null;$('#reader').hidden=true;$('#home').hidden=false;window.scrollTo(0,0)}
+$('#back').onclick=$('#desk').onclick=$('#logo').onclick=()=>{hideAtlas();leave();revision++;book?.pdf?.destroy();book=null;record=null;$('#reader').hidden=true;$('#home').hidden=false;renderDesk();window.scrollTo(0,0)}
 async function parse(f,priorId){
  if(!/\.(pdf|txt|md|markdown)$/i.test(f.name))throw Error('格式')
  if(!f.size)throw Error('空教材')
@@ -135,7 +135,7 @@ async function parse(f,priorId){
  if(!b.count)throw Error('空教材')
  return b
 }
-$('#pick').onclick=()=>$('#file').click()
+$('#addBook').onclick=$('#pick').onclick=()=>$('#file').click()
 $('#file').onchange=e=>{upload([...e.target.files]);e.target.value=''}
 const drop=$('#drop')
 drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')}

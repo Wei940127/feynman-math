@@ -1,11 +1,11 @@
-import {library} from './library.js'
-import {mountShot,isPdf} from './shot.js'
-import {read,store,indexBook,temporary} from './shelf.js?shot=1'
+import {library} from './library.js?lab=1'
+import {mountShot,isPdf} from './shot.js?lab=1'
+import {read,store,indexBook,temporary} from './shelf.js?lab=1'
 import {knownEdition} from './lu7.js'
-import {links,termKey} from './extract.js?shot=1'
+import {links,termKey} from './extract.js?lab=1'
 import {lessons} from './unit.js'
 import {start,leave,lessonProgress} from './course.js?visual=4'
-import {study} from './study.js?shot=1'
+import {study} from './study.js?lab=1'
 import {available,suggest} from './enrich.js'
 const $=s=>document.querySelector(s),root=document.createElement('main')
 root.id='atlas';root.hidden=true;document.body.append(root)
@@ -15,10 +15,21 @@ const fmt=(t,n=18)=>esc(t.length>n?t.slice(0,n)+'…':t)
 let books=[],nodes=[],edges=[],api,cy,chosen,filter='',q='',view='graph',data={aliases:[],links:[],progress:{}},busy=false,stop=false,toast='',scope=[],selectedSrc=0
 const courseIndex=n=>lessons.findIndex(l=>l.name===n.name)
 const colors=['#b4c6c2','#ed9842','#6689c9','#16856b']
-const phases=['已收录','学习中','已自查','迁移通过']
+colors.push('#c74d35','#2e817c')
+const phases=['已收录','学习中','已自查','迁移通过','待补强','验证题通过']
+function evidence(n){
+ return n.refs.map(r=>data.practice?.[r.k]).filter(Boolean).sort((a,b)=>b.time-a.time)[0]
+}
+function proof(ev){
+ return ev?'<div class="proof">'+esc(ev.feedback||'已开始探索')+'<br><small>验证题 '+(ev.correct||0)+' / '+(ev.attempts||0)+' 次答对 · '+esc(new Date(ev.time).toLocaleDateString())+'</small>'+(ev.trials?.length?'<details><summary>最近验证记录</summary>'+ev.trials.slice(-5).reverse().map(t=>'<p>'+esc(t.task)+'<br>我的回答 '+esc(t.response)+(t.ok?' ✓':' · 待订正')+'</p>').join('')+'</details>':'')+'</div>':''
+}
 function status(n){
  const l=lessonProgress(courseIndex(n))
- return Math.max(l,n.level||0)
+ const ev=evidence(n)
+ if(ev?.result==='retry')return 4
+ if(l===3)return 3
+ if(ev?.result==='pass')return 5
+ return Math.max(l,n.level||0,ev?1:0)
 }
 function build(){
  const aliases=new Map(data.aliases)
@@ -116,11 +127,11 @@ function show(){
  ${toast?'<p class="notice">'+toast+'</p>':''}
  <div class="atlasgrid${wide?" wide":""}"><aside><h3>我的书架</h3>${btn('全部教材','all',filter?'':'chosen')}
  ${books.map((t,j)=>btn('<span>'+fmt(t.title,25)+'</span><small>'+t.count+' 页 · '+t.nodes.filter(x=>!x.hidden&&!clutter(x)).length+' 个知识点</small>','shelf:'+j,t===b?'chosen':'')).join('')}
- ${b?btn('打开双栏课本 ↗','read')+btn('补充知识点','manual')+btn('设备端 AI 补提','ai')+(b.nodes.some(n=>n.hidden)?btn('恢复隐藏的候选','restore'):'')+btn('移出书架','remove'):''}
+ ${b?btn('打开双栏课本 ↗','read')+btn('补充知识点','manual')+(!b.outline&&!b.edition?btn('更新章节索引','reindex'):'')+btn('设备端 AI 补提','ai')+(b.nodes.some(n=>n.hidden)?btn('恢复隐藏的候选','restore'):'')+btn('移出书架','remove'):''}
  <hr><small>教材和学习档案只保存在当前浏览器。清理网站数据会丢失记录。</small>${btn('导出地图与档案','export')}${data.aliases.length?btn('撤销最近合并','undo'):''}
  </aside>
  <section class="space"><div class="controls"><input id="find" type="search" aria-label="搜索知识点" placeholder="搜索知识点…" value="${esc(q)}">${btn('聚焦','graph',view==='graph'?'chosen':'')}${btn('全景','full',view==='full'?'chosen':'')}${btn('列表','list',view==='list'?'chosen':'')}</div>
- <div class="controls"><select id="scope" aria-label="筛选节点"><option value="all">全部知识点</option><option value="shared">跨书节点</option><option value="pending">同名待核对</option><option value="active">继续学习</option><option value="new">尚未学习</option></select>${btn(wide?'收起地图 ↙':'展开地图 ↗','wide')}</div>
+ <div class="controls"><select id="scope" aria-label="筛选节点"><option value="all">全部知识点</option><option value="weak">待补强</option><option value="passed">验证题通过</option><option value="shared">跨书节点</option><option value="pending">同名待核对</option><option value="active">继续学习</option><option value="new">尚未学习</option></select>${btn(wide?'收起地图 ↙':'展开地图 ↗','wide')}</div>
  ${b&&(b.empty.length||b.errors.length)?'<div class="notice">有 '+b.empty.length+' 页文字稀少，'+b.errors.length+' 页读取异常。'+btn('本机中文 OCR','ocr')+'</div>':''}
  <div id="chart" class="map-${view}"></div><div id="legend"></div>
  <small>实线表示先修、应用或主题联系。虚线仅表示同页、同章等线索。</small></section>
@@ -139,7 +150,7 @@ function draw(){
  const counts=new Map()
  for(const n of nodes)counts.set(n.name,(counts.get(n.name)||0)+1)
  scope=nodes.filter(n=>(!filter||n.refs.some(r=>r.b.id===filter))&&n.name.toLowerCase().includes(q.trim().toLowerCase())&&
- (mode==='all'||mode==='shared'&&new Set(n.refs.map(r=>r.b.id)).size>1||mode==='pending'&&counts.get(n.name)>1||mode==='active'&&status(n)===1||mode==='new'&&!status(n)))
+ (mode==='all'||mode==='weak'&&status(n)===4||mode==='passed'&&status(n)===5||mode==='shared'&&new Set(n.refs.map(r=>r.b.id)).size>1||mode==='pending'&&counts.get(n.name)>1||mode==='active'&&status(n)===1||mode==='new'&&!status(n)))
  chosen=scope.find(n=>n.k===chosen?.k)||scope.find(n=>n.level===1)||scope.find(n=>n.refs.length>1)||scope.find(n=>related(n).length>1)||scope[0]
  selectedSrc=Math.max(0,chosen?.refs.findIndex(r=>r.b.id===filter)??0)
  $('#legend').innerHTML='<b>'+scope.length+(q?' 个匹配':' 个节点')+'</b>'+phases.map((v,j)=>'<span><i style="background:'+colors[j]+'"></i>'+v+'</span>').join('')
@@ -161,7 +172,7 @@ let wide=false,orbitPage=0,focusKey='',showClues=true
 function focusMap(area){
  const n=chosen
  if(focusKey!==n.k){focusKey=n.k;orbitPage=0}
- const rank={'先修':0,'应用':1,'我的联系':2,'包含':3,'章节':4,'同页':5}
+ const rank={'小节':4,'先修':0,'应用':1,'我的联系':2,'包含':3,'章节':4,'同页':5}
  const all=related(n).map(e=>{
   const incoming=e.to===n,x=incoming?e.from:e.to
   const label=e.t==='先修'?(incoming?'先修':'后续'):e.t==='包含'?(incoming?'所属主题':'子主题'):e.t==='章节'?'同章':e.t
@@ -241,10 +252,11 @@ function inspect(){
  if(!n){panel.innerHTML='<h3>学习建议</h3><p>添加教材或选择一个知识点，查看原文与学习路线。</p>';return}
  const r=n.refs[selectedSrc],other=nodes.filter(x=>x.name===n.name&&x!==n)
  const near=related(n).sort((a,b)=>Number(b.t==='先修')-Number(a.t==='先修'))
- const prereq=near.find(e=>e.t==='先修'&&e.to===n&&status(e.from)<2)
- panel.innerHTML=`<small>${phases[status(n)]}　/　${esc(r.kind)}</small><h2>${esc(n.name)}</h2>
+ const prereq=near.find(e=>e.t==='先修'&&e.to===n&&[0,1,4].includes(status(e.from)))
+ panel.innerHTML=`<small>${phases[status(n)]}　/　${esc([r.chapter,r.section,r.evidence||r.kind].filter(Boolean).join(' / '))}</small><h2>${esc(n.name)}</h2>
  ${prereq?btn('建议先看 · '+esc(prereq.from.name),'node:'+prereq.from.id):''}
  ${btn(courseIndex(n)>=0?'进入配套课 →':'开始八步学习 →','learn','primary')}
+ ${proof(evidence(n))}
  <h4>教材出处 · ${n.refs.length}</h4>${n.refs.map((a,k)=>btn(fmt(a.b.title)+' · 第 '+a.p+' 页','ref:'+k,k===selectedSrc?'chosen':'')).join('')}
  ${isPdf(r)?'<div id="sideShot"></div>':`<p class="quote">${esc(r.quote||'此页没有可用文字，请打开原文。')}</p>`}
  ${btn('翻到原文 ↗','open')}
@@ -263,7 +275,11 @@ async function open(b,p){
  filter=b.id
  data.lastBook=b.id;const memo=(data.reading??={})[b.id]??={clips:[],page:1}
  memo.opened=Date.now()
- raw.desk={memo,save,list:()=>b.nodes.filter(x=>!x.hidden&&!clutter(x)),add:async(name,page)=>{
+ raw.desk={memo,save,outline:b.outline||b.nodes.filter(x=>x.kind?.startsWith('鲁教版')).map(x=>({...x,depth:x.kind.split(' · ')[1]===x.name?0:1})),
+  record:k=>data.practice?.[k],
+  log:(k,fields)=>{const map=data.practice??={};map[k]={...map[k],...fields,time:Date.now(),book:b.id};return save()},
+  related:k=>links.filter(([a,z,t])=>z===k&&t==='先修').map(([a])=>a),
+  list:()=>b.nodes.filter(x=>!x.hidden&&!clutter(x)),add:async(name,page)=>{
   const k=termKey(name,b.id)
   let node=b.nodes.find(x=>x.k===k||x.name===name)
   if(!node){node={k,name,g:6,manual:true,p:page,pages:[page],kind:'课本摘录',quote:''};b.nodes.push(node)}
@@ -319,6 +335,7 @@ async function handle(e){
  if(act==='fit')cy.fit(undefined,28)
  if(act==='plus'||act==='minus')cy.zoom({level:cy.zoom()*(act==='plus'?1.3:.77),renderedPosition:{x:cy.width()/2,y:cy.height()/2}})
  if(act==='read'||act==='open'||act==='p')return open(act==='read'?b:r.b,act==='read'?undefined:idx||r.p)
+ if(act==='reindex')return upload([await read('sources',b.id)])
  if(act==='ai'){
   if(!await available())return api.message('当前浏览器没有可用的中文设备端模型。已保留本地规则提取结果。')
   if(!confirm('逐页查找遗漏的概念，可能需下载设备模型并耗时较长。教材仅在本机处理，结果需逐条确认。继续吗？'))return

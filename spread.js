@@ -1,3 +1,4 @@
+import {workshop} from './workshop.js'
 const $=id=>document.getElementById(id)
 function make(parent,tag,text='',cls='',action){
  const el=document.createElement(tag)
@@ -25,7 +26,7 @@ function locate({items,view},word){
  }
  return boxes
 }
-export function spread(book,p,layout,page,message){
+export function spread(book,p,layout,page,message,str){
  const d=book.desk,{memo}=d,ink=$('ink'),sheet=$('sheet'),pen=$('pen'),rail=$('collection'),coach=document.querySelector('.coach')
  memo.page=p;d.save()
  const all=d.list().sort((a,b)=>a.p-b.p)
@@ -63,8 +64,8 @@ export function spread(book,p,layout,page,message){
  const matches=new Map()
  if(layout)for(const n of here)matches.set(n,locate(layout,n.name))
  function draw(){
-  body.replaceChildren();ink.replaceChildren();filters.replaceChildren()
-  for(const [key,total] of [['本页',here.length],['全书',all.length],['摘录',memo.clips.length]]){
+  rail.classList.toggle('inspecting',!!selected);body.replaceChildren();ink.replaceChildren();filters.replaceChildren()
+  for(const [key,total] of [['本页',here.length],['全书',all.length],['摘录',memo.clips.length],['目录',d.outline.length]]){
    make(filters,'button',key+' '+total,mode===key?'sel':'',()=>{search.value='';mode=d.mode=key;selected=null;draw()})
   }
   const n=selected?.n
@@ -79,7 +80,9 @@ export function spread(book,p,layout,page,message){
    make(card,'h2',n?.name||cut.name)
    const box=cut?.box||matches.get(n)?.[0]
    if(box&&layout){
-    const src=sheet.querySelector('canvas'),c=make(card,'canvas')
+    const src=sheet.querySelector('canvas'),preview=cut?card:make(card,'details')
+    if(!cut)make(preview,'summary','查看原文截图')
+    const c=make(preview,'canvas')
     const [x,y,w,h]=box
     const left=cut?x:0,up=cut?y:Math.max(0,y-.035)
     c.width=src.width*(cut?w:1);c.height=src.height*Math.min(1-up,cut?h:h+.08)
@@ -97,14 +100,23 @@ export function spread(book,p,layout,page,message){
     })
    }
    if(n){
-    const pages=make(card,'div','','pills')
+    const pages=make(card,'div','','pills');pages.hidden=n.pages.length<2
     for(const i of [...new Set([p,...n.pages])].slice(0,12))make(pages,'button','P'+i,i===p?'sel':'',()=>{if(i!==p){d.pending={n};page(i)}})
+    workshop(card,n,d,p,str)
     make(card,'button','探索这个知识点 →','primary',()=>d.learn(n))
     make(card,'button','写下想法','',()=>{tab(true);$('answer').focus()})
    }
    if(cut)make(card,'button','取消高亮','',()=>{memo.clips.splice(memo.clips.indexOf(cut),1);cuts.splice(cuts.indexOf(cut),1);d.save();selected=null;draw()})
   }
   const query=search.value.trim().toLowerCase()
+  if(mode==='目录'&&!query){
+   make(body,'p',d.outline.length?'选择章节，翻到对应页。':'未识别到标题。旧教材可在知识地图选择本书更新章节索引。')
+   for(const item of d.outline){
+    const row=make(body,'button','','termRow',()=>page(item.p))
+    make(row,item.depth?'span':'strong',(item.depth?'　':'章 · ')+item.name);make(row,'small','P'+item.p)
+   }
+   return
+  }
   const rows=query?all.filter(x=>x.name.toLowerCase().includes(query)):mode==='本页'?here:mode==='全书'?all:memo.clips
   make(body,'p',query?'找到 '+rows.length+' 个知识点':mode==='摘录'?'点击摘录，回到原页':mode==='本页'?(layout?'点击标记，或框选公式和图形。':'点击知识点开始探索。'):'按教材页码排列')
   if(!rows.length){
@@ -117,7 +129,7 @@ export function spread(book,p,layout,page,message){
   for(const row of rows){
    const clip=!!row.box,item=clip?find(row):row
    const b=make(body,'button','','termRow',()=>choose(item,clip?row:null))
-   make(b,'span',row.name);make(b,'small','P'+(mode==='本页'&&!query?p:row.p)+'  ›')
+   make(b,'span',row.name+(d.record(row.k)?.result==='retry'?' · 待补强':d.record(row.k)?.result==='pass'?' · 已验证':''));make(b,'small','P'+(mode==='本页'&&!query?p:row.p)+'  ›')
   }
  }
  search.oninput=()=>{selected=null;draw()}
@@ -152,7 +164,7 @@ export function spread(book,p,layout,page,message){
   try{
    const n=await d.add(name,p)
    memo.clips.unshift({p,name,k:n.k,box});await d.save()
-   if(d.memo.page===p){d.mode='摘录';d.pending={n,cut:memo.clips[0]};spread(book,p,layout,page,message)}
+   if(d.memo.page===p){d.mode='摘录';d.pending={n,cut:memo.clips[0]};spread(book,p,layout,page,message,str)}
   }catch{message('摘录未保存，请检查浏览器存储空间。')}
  }
  draw()

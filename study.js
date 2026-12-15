@@ -1,4 +1,6 @@
-import {mountShot,isPdf} from './shot.js'
+import {matchLab,experiment} from './labs.js'
+import {diagnose} from './workshop.js'
+import {mountShot,isPdf} from './shot.js?lab=1'
 const stages=['为什么学','起点诊断','动手探索','读懂原文','换个角度','分层练习','合书讲解','迁移自查']
 const esc=t=>String(t??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 export function study(root,n,r,edges,state,save,back,open,parse){
@@ -22,6 +24,11 @@ export function study(root,n,r,edges,state,save,back,open,parse){
  if(locator||!r.quote){
   tasks[0]='先打开原页看一个例子。'+target+'能帮你解决什么问题？'
   tasks[5]='找一道例题，遮住解答自己试试。改一个条件，答案会怎样变化？'
+ }
+ const lab=matchLab(n.name)
+ if(lab){
+  tasks[2]='先预测，再动手试两组数据。记录变化和不变的量。'
+  tasks[3]=lab[3]+' '+lab[4]+' 对照原页，找出适用条件。'
  }
  function excerpt(ref){
   if(isPdf(ref))return '<div data-shot="'+(ref===r?'main':'other')+'"></div>'
@@ -56,6 +63,17 @@ export function study(root,n,r,edges,state,save,back,open,parse){
    const missing=stages.findIndex((_,i)=>!state.notes[i]?.trim())
    if(missing!==-1){$('#notice').textContent='还有一步未记录：'+stages[missing]+'。可先回地图，记录会保留。';return}
    state.level=2;state.time=Date.now();save();back()
+  }
+  if(step===2&&lab){
+   const labArea=document.createElement('div');labArea.className='workArea'
+   $('.taskLines').after(labArea);experiment(labArea,lab)
+  }
+  if(step===6){
+   const review=document.createElement('div')
+   review.innerHTML='<button>检查我的讲解</button><p></p>'
+   input.after(review)
+   review.firstChild.onclick=()=>{review.lastChild.textContent=input.value.trim()?'离线自查 · '+diagnose(input.value,lab):'请先写下你的讲解。'}
+   input.addEventListener('input',()=>{review.lastChild.textContent=''})
   }
   const panel=$('#ai')
   const conf={expectedInputs:[{type:'text',languages:['zh']}],expectedOutputs:[{type:'text',languages:['zh']}]}

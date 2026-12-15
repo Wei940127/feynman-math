@@ -1,4 +1,4 @@
-import {analyze} from './extract.js?shot=1'
+import {analyze} from './extract.js?lab=1'
 import {editionMap} from './lu7.js'
 const overlay={sources:new Map(),books:new Map(),data:new Map()}
 export let temporary=false
@@ -60,7 +60,7 @@ export async function indexBook(b,file,report,cancelled,ocr=false){
   await store([['books',b.id,info],['sources',b.id,file]])
   return info
  }
- if(old&&!ocr)return old
+ if(old&&!ocr&&(old.outline||old.edition))return old
  const pages=[],empty=[],errors=[],recognized=[]
  let w
  try{
@@ -91,7 +91,13 @@ export async function indexBook(b,file,report,cancelled,ocr=false){
  }finally{if(w)await w.terminate()}
  if(cancelled())throw Error('取消')
  const info={id:b.id,title:b.title,count:b.count,date:Date.now(),empty,errors,recognized,...analyze(pages,b.id)}
- if(old)for(const node of old.nodes.filter(x=>x.manual))if(!info.nodes.some(x=>x.k===node.k))info.nodes.push(node)
+ if(old)for(const node of old.nodes){
+  const fresh=info.nodes.find(x=>x.k===node.k)
+  if(node.manual||node.hidden||old.edition||node.kind?.includes('AI')){
+   if(!fresh)info.nodes.push(node)
+   else if(node.manual||node.hidden)Object.assign(fresh,node,{pages:[...new Set([...fresh.pages,...node.pages])]})
+  }
+ }
  await store([['books',b.id,info],['sources',b.id,file]])
  return info
 }

@@ -1,0 +1,30 @@
+.workshop{margin:14px -6px;overflow-wrap:anywhere}
+.workshop small{display:block;line-height:1.6}
+.workTabs{display:flex;gap:2px;padding:4px;background:#dce9de;border-radius:12px;margin:10px 0}
+.play .workTabs button{flex:1;padding:7px 1px;font-weight:bold;font-size:13px}
+.workTabs .on{background:white;box-shadow:0 2px 5px #15443816}
+.workArea{padding:12px;background:white;border-radius:12px;font-size:14px}
+.workArea select,.workArea textarea,.workArea input:not([type=checkbox]){font:inherit;color:inherit;width:100%;padding:8px;border:1px solid #d4e0d8;background:#fff;border-radius:8px;margin:5px 0 9px}
+.workArea input[type=checkbox]{width:auto}
+.workArea label{display:flex;gap:6px;align-items:center;white-space:nowrap}
+.workArea input[type=range]{min-width:0;accent-color:#13725b}
+.workArea .plot{text-align:center;padding-bottom:8px;color:#126751}
+.workArea .plot svg{display:block;max-height:205px}
+.workArea p,.proof{white-space:pre-wrap;line-height:1.65;color:#264b42}
+.workArea button:not(.primary){background:#edf3ed;margin:3px;font-size:13px}
+.workArea details,.conversation{max-height:220px;overflow:auto;margin:8px 0}
+.workArea summary{cursor:pointer}
+.proof{background:#fff6e3;font-size:14px;padding:10px;border-radius:10px;margin:10px 0}
+#collection .filters button{font-size:12px}
+
+.inspecting .railTop{padding:6px 16px}
+.inspecting .railTop small{display:none}
+.inspecting .railTop input{margin:0 0 5px;padding:6px 10px;font-size:14px}
+.inspecting .filters button{padding-block:4px}
+.inspecting .play{padding:12px}
+.inspecting .play h2{margin:2px 0;font-size:20px}
+.inspecting summary{font-size:13px;cursor:pointer;color:#537066}
+.inspecting .workshop{margin-block:6px}
+.workTabs{position:sticky;top:0;z-index:1}
+#work .workArea{max-width:440px;margin:12px auto;border:1px solid #b5d4c7}
+#work .workArea input[type=range]{flex:1}

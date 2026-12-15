@@ -1,6 +1,6 @@
-import './help.js'
-import {spread} from './spread.js'
-import {setup,upload,hideAtlas,renderDesk} from './atlas.js?library=1'
+import './help.js?lab=1'
+import {spread} from './spread.js?lab=1'
+import {setup,upload,hideAtlas,renderDesk} from './atlas.js?lab=1'
 const $=s=>document.querySelector(s), el=(tag,str,parent)=>{const n=document.createElement(tag);n.textContent=str;parent.append(n);return n}
 const paths={note:'M5 3H20V21H5ZM9 3V21M12 9H17M12 13H16',upload:'M12 16V3M6 9L12 3L18 9M3 15V20Q3 21 5 21H19Q21 21 21 20V15',lock:'M5 10H19V21H5ZM8 10V7A4 4 0 0 1 16 7V10M12 14V17'}
 for(const i of document.querySelectorAll('i')){
@@ -93,7 +93,7 @@ async function page(n){
  $('#topic').value=record.topic;$('#saved').textContent=record.time?'已载入笔记':''
  $('.coach').inert=false;$('.coach').style.opacity=1
  go(record.step)
- $('#collection').inert=false;spread(book,n,layout,page,message)
+ $('#collection').inert=false;spread(book,n,layout,page,message,str)
 }
 function openBook(b,p=1){
  book?.pdf?.destroy();book=b;$('#home').hidden=true;$('#reader').hidden=false;$('#title').textContent=b.title;$('#total').textContent=b.count;$('#page').max=b.count

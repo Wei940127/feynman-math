@@ -16,7 +16,8 @@ for(const path of [
 for(const pair of ['正数和负数 温度','正数和负数 海拔','绝对值 测量误差','比例关系 密度','比例关系 速度','一次函数 匀速直线运动','函数图象 匀速直线运动','反比例函数 欧姆定律','平面直角坐标系 经纬度','体积 密度','百分数 频率','比例尺 路程','方差 测量误差','一元一次方程 密度'])links.push([...pair.split(' '),'应用'])
 export function analyze(pages,id){
  const nodes=new Map(),edges=[],seen=new Set()
- let chapter='',parent=''
+ let chapter='',parent='',section=''
+ const outline=[]
  function connect(a,b,type){
   if(!a||!b||a===b)return
   const key=JSON.stringify([a,b,type])
@@ -25,30 +26,56 @@ export function analyze(pages,id){
  pages.forEach((raw,index)=>{
   const p=index+1
   const text=raw.normalize('NFKC').replace(/[\ue000-\uf8ff]/g,'.').replace(/[\x00-\x09\x0b-\x1f]/g,'').replace(/[ \t]+/g,' ').trim()
+  const lines=text.replace(/^(第[一二三四五六七八九十百\d]+章)[ \t]*\n([\u4e00-\u9fff]{2,18})$/gm,'$1 $2').split('\n')
+  // Some editions print the chapter in the running header on alternating pages.
+  const header=/^第[一二三四五六七八九十百\d]+章\s*[^\d]{2,18}$/
+  const lead=lines.slice(0,5).findIndex(t=>header.test(t))
+  if(lead>0)lines.unshift(...lines.splice(lead,1))
+  if(lead<0&&lines.slice(0,3).some(t=>/^1\s+[\u4e00-\u9fff]{2,18}$/.test(t))){
+   const upcoming=(pages[index+1]||'').match(/^(?:\d+\s*)?(第[一二三四五六七八九十百\d]+章)\s*([\u4e00-\u9fff]{2,18})\s*$/m)
+   if(upcoming&&nodes.get(chapter)?.name!==upcoming[2])lines.unshift(upcoming[1]+' '+upcoming[2])
+  }
   const flat=text.replace(/\s/g,'')
-  if(!flat||/^目录/.test(flat)||(/第.{1,3}章/.test(flat)&&text.split('\n').filter(t=>/\s\d+\s*$/.test(t)).length>5))return
+  if(!flat||/…{3}|MULU目录/.test(flat.slice(0,400))&&/第.{1,3}章/.test(flat)||/^目录/.test(flat)||(/第.{1,3}章/.test(flat)&&text.split('\n').filter(t=>/\s\d+\s*$/.test(t)).length>5))return
   function add(name,g,kind,priority=0){
    const k=common.has(name)?name:id+'::'+name
    const at=flat.indexOf(name)
    const line=flat.slice(Math.max(0,at-35),Math.max(0,at)+180)
    const preface=p<=10&&/亲爱的同学|写给同学|致同学|致读者|前言|编者的话/.test(flat.slice(0,110))
-   const quality=priority-(preface?20:0)+(/叫作|称为|叫做|是指|定义|一般地/.test(line)?3:0)+(line.length>30?1:0)
-   if(!nodes.has(k))nodes.set(k,{k,name,g,kind,p,quote:line,quality,pages:[]})
+   const heading=kind==='标题'
+   const direct=at>=0&&/叫作|称为|叫做|定义|是指/.test(flat.slice(Math.max(0,at-10),at+name.length+6))
+   const exercise=/^(练习|习题|复习题|单元测试|答案)/.test(flat)
+   const quality=priority+(heading?6:0)+(direct?5:0)-(exercise?6:0)-(preface?20:0)+(/叫作|称为|叫做|是指|定义|一般地/.test(line)?3:0)+(line.length>30?1:0)
+   const fresh=!nodes.has(k)
+   if(fresh)nodes.set(k,{k,name,g,kind,p,quote:line,quality,pages:[]})
    const node=nodes.get(k)
    if(!node.pages.includes(p))node.pages.push(p)
-   if(quality>node.quality)Object.assign(node,{p,quote:line,quality,kind})
+   if(fresh||quality>node.quality){
+    Object.assign(node,{p,quote:line,quality,kind})
+    node.chapter=nodes.get(chapter)?.name||''
+    node.section=section===name?'':section
+    node.evidence=preface?'前言提及':exercise?'练习':heading?'标题':direct?'定义附近':'正文提及'
+    node.example=flat.match(/例[题]?\d+.{4,130}/)?.[0]||''
+   }
    return k
   }
   const found=[]
-  for(const line of text.split('\n')){
-   const v=line.trim(),m=v.match(/^(#{1,6}\s+|第[一二三四五六七八九十百\d]+[章单元节]+\s*|\d{1,2}(?:\.\d{1,2}){1,3}\s*|\d{1,2}[、.]\s+)(.{2,36})$/)
+  for(const [num,line] of lines.entries()){
+   const v=line.trim().replace(/^(#+\s+)第[一二三四五六七八九十百\d]+章\s*/,'$1'),m=v.match(/^(#{1,6}\s+|第[一二三四五六七八九十百\d]+[章单元节]+\s*|\d{1,2}(?:\.\d{1,2}){1,3}\s*|\d{1,2}\s+|\d{1,2}[、.]\s+)(.{2,36})$/)
    let title=m?.[2]?.trim()||''
    if(!title&&v.length<=22&&/^[\u4e00-\u9fff]{2,18}$/.test(v)&&v===text.split('\n')[0]&&text.length>v.length)title=v
    if(!title||/[。；？！=?!;,.“”]|目录|小结|练习|习题|复习题|数学活动|答案|参考文献|致同学|年级|印刷|所示|如图|多少|第.{1,3}章/.test(title)||!/[a-zA-Z\u4e00-\u9fff]/.test(title))continue
    if(!v.startsWith('#')&&(/\d|^[a-z]|^[（(]|^个|°|是$|\s/.test(title)||title.length>18))continue
+   if(/^(?:请|判断|求出|化简|计算|解下列|下列|利用|试一试|想一想|观察|连一连|填空|选择|证明|列代数式)|[：:]$/.test(title))continue
+   if(m&&/^\d+\s/.test(m[1])&&(num>5||/题|问题|计算|求下|证明|探究|例题|做一做|想一想|随堂|议一议|回顾|反思|总结|拓展/.test(title)))continue
+   const isChapter=m&&/^(#\s|第.+[章元])/.test(m[1])
+   if(isChapter&&nodes.get(chapter)?.name===title)continue
+   if(isChapter){chapter='';section=''}
+   else section=title
    const h=add(title,dict.find(x=>x.name===title)?.g??6,'标题',5)
-   if(m&&/^(#\s|第.+[章元])/.test(m[1])){chapter=h;parent=h}
+   if(isChapter){chapter=h;parent=h}
    else{connect(chapter,h,'包含');parent=h}
+   if(m&&!outline.some(t=>t.k===h&&t.depth===(isChapter?0:1)))outline.push({p,k:h,name:title,depth:isChapter?0:1})
    found.push(h)
   }
   for(const m of flat.matchAll(/(?:叫作|叫做|称为|称作|简称为?)[“「]?([\u4e00-\u9fff]{2,12})(?=[”」。.,，;；(])/g)){
@@ -64,11 +91,12 @@ export function analyze(pages,id){
   }
   const unique=[...new Set(found)]
   for(const k of unique){
+   if(parent&&parent!==chapter&&parent!==k)connect(parent,k,'小节')
    if(parent&&nodes.get(parent).pages.includes(p))connect(parent,k,'同页')
    else if(chapter&&chapter!==k)connect(chapter,k,'章节')
   }
   if(unique.length>1&&unique.length<=8)unique.slice(1).forEach(k=>connect(unique[0],k,'同页'))
  })
- return {nodes:[...nodes.values()],edges}
+ return {nodes:[...nodes.values()],edges,outline}
 }
 export const termKey=(title,id)=>common.has(title)?title:id+'::'+title

@@ -1,4 +1,4 @@
-import {read} from './shelf.js?shot=1'
+import {read} from './shelf.js?lab=1'
 const norm=t=>t.normalize('NFKC').replace(/\s/g,'')
 export const isPdf=r=>/\.pdf$/i.test(r.b.title)
 const cache=new Map()

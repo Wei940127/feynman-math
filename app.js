@@ -1,0 +1,154 @@
+const $=s=>document.querySelector(s), el=(tag,str,parent)=>{const n=document.createElement(tag);n.textContent=str;parent.append(n);return n}
+const paths={note:'M5 3H20V21H5ZM9 3V21M12 9H17M12 13H16',upload:'M12 16V3M6 9L12 3L18 9M3 15V20Q3 21 5 21H19Q21 21 21 20V15',lock:'M5 10H19V21H5ZM8 10V7A4 4 0 0 1 16 7V10M12 14V17'}
+for(const i of document.querySelectorAll('i')){
+ const k=i.dataset.icon
+ i.innerHTML='<svg width="'+({upload:32,note:18,lock:15}[k])+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="'+paths[k]+'"/></svg>'
+}
+const names=['探索','讲解','查漏','迁移'],steps=['先试一试','合书讲解','回看查漏','换题验证'],desc=['读一页，挑出一个值得追问的问题，先用熟悉的办法试试。','合上教材，想象给没学过的同伴讲一遍，尽量用日常语言。','对照原页，找出漏掉的条件或说不清的一步，重新解释。','改变一个条件，先预测，再用另一种方法检查结果。']
+steps.forEach((s,j)=>{
+ const card=el('section','',$('#cards')),h=el('h3','',card);el('em','0'+(j+1),h);h.append(s);el('p',desc[j],card)
+ el('button',names[j],$('#tabs')).onclick=()=>go(j)
+})
+const demo=[
+'有理数的加法\n清晨气温为 −3 ℃，中午比清晨升高了 5 ℃。中午是多少摄氏度？\n\n在数轴上，从 −3 出发，向右走 3 格到达 0，再向右走 2 格，到达 2。\n\n−3　−2　−1　 0　 1　 2\n ● ────────────→ ●\n\n所以 (−3) + 5 = 2。\n\n想一想，升温后一定在零上吗？',
+'相反数的和\n从家出发向东走 4 米，再向西走 4 米，最后相对家的位置是多少？\n\n规定向东为正，向西为负。两次位置变化分别记为 +4 和 −4。\n\n4 + (−4) = 0\n\n一个数与它的相反数相加得 0。位置变化为 0，总路程却有 8 米。']
+const generic=['这一页试图解决什么问题？选一个最简单的例子，你会怎样开始？','假设同伴第一次听说这个主题。用一个具体例子说明它有什么用，再解释为什么成立。','对照你刚才的讲解与原页。哪一句缺少理由？补上关键条件，再用自己的话改写。','改变例子里的一个条件。先预测结论，再给出推理或反例，说明原来的办法是否仍然适用。']
+const prompts=[
+ [/相反数/,['向东走 4 米再向西走 4 米。位置变化和路程一样吗？','不用“相反数”这个词，讲讲为什么两个变化可以抵消。','你有没有交代正方向？回看原页，补清楚 0 和 8 分别表示什么。','先向西走 6 米，再向东走 5 米。画图检查最终位置和总路程。']],
+ [/有理数的加法|正负数|负数加/,['从 −3 ℃ 升高 5 ℃，你会怎么算？能用数轴以外的方法检查吗？','给同伴讲讲为什么升高 5 ℃ 后是 2 ℃。能用“先到零，再继续”的想法解释吗？','对照课文，你说清楚了起点、方向和越过零之后还剩几步吗？补写最难讲的一步。','仍从 −3 ℃ 出发，只升高 2 ℃。有人说“升温就一定在零上”，怎样检验这句话？']],
+ [/方程/,['找出一个未知量，先试两个数。哪一个更接近满足等式？','举例讲讲，为什么等式两边要做相同的可逆运算？','把结果代回原式。确认它是解，与说明有没有别的解，分别需要什么？','改变一个常数，再求解并代回检查。原来的每一步仍然成立吗？']],
+ [/三角形|全等|平行线/,['画出图形，标记已知条件。哪些关系只是看起来成立？','用自己的话讲出一个结论，并逐步说明每一步的依据。','对照原图和文字，检查有没有误用图中未给出的关系。','去掉一个条件，尝试画出反例。还能得到原结论吗？']],
+ [/函数/,['挑两个输入，找出对应的输出。哪些输入有实际意义？','不用公式，讲讲一个量怎样随另一个量变化。','核对变量的含义、取值范围和单位。有没有被忽略的边界？','改变一个参数，先预测变化，再列表或画图检查。']]
+]
+let book,num,step,record,revision=0,timer
+const memory=new Map(),prefix='zhiye:1:'
+function message(t){clearTimeout(timer);$('#status').textContent=t;$('#status').hidden=false;timer=setTimeout(()=>$('#status').hidden=true,3800)}
+function read(key){try{return memory.get(key)||JSON.parse(localStorage.getItem(key))}catch{return memory.get(key)}}
+function save(){
+ if(!record)return
+ record.topic=$('#topic').value;record.answers[step]=$('#answer').value;record.step=step;record.time=Date.now()
+ memory.set(record.key,record)
+ try{localStorage.setItem(record.key,JSON.stringify(record));$('#saved').textContent='已保存在本机'}catch{$('#saved').textContent='仅本次有效，请导出'}
+}
+function hint(){
+ const topic=$('#topic').value.trim()
+ $('#hint').textContent=(prompts.find(([re])=>re.test(topic))?.[1]||generic)[step]
+ $('#answer').placeholder=['我的猜想和尝试…','打个比方…','原来我漏掉了… 现在我会这样讲…','我改变了… 验证后发现…'][step]
+}
+function go(i){
+ if(!record)return
+ step=i;$('#paper').hidden=i===1;$('#closed').hidden=i!==1
+ $('#task').textContent=steps[i];hint()
+ Array.from($('#tabs').children).forEach((b,j)=>b.classList.toggle('on',i===j))
+ $('#answer').value=record.answers[i]
+ $('#recall').hidden=i!==2||!record.answers[1];$('#recall').textContent='刚才的讲解\n'+record.answers[1]
+ $('#last').disabled=!i;$('#forward').textContent=i===3?'回顾本页':'下一步 →'
+ $('#check').textContent=['可以画图、试数，或写下还没弄明白的问题。','卡住也可以写下来，下一步会打开原页。','检查条件、例子和理由是否一致。','一个例子能否说明所有情况？'][i]
+}
+$('#peek').onclick=()=>{$('#paper').hidden=false;$('#closed').hidden=true}
+$('#answer').oninput=save;$('#topic').oninput=()=>{hint();save()}
+$('#last').onclick=()=>go(step-1)
+$('#forward').onclick=()=>{
+ if(!record)return
+ if(!$('#answer').value.trim())return message('先写下你的想法或疑问，也可以点上方标签自由切换。')
+ save()
+ if(step<3)go(step+1)
+ else{modal('本页学习回顾');showNote(record);if(num<book.count)el('button','继续下一页 →',$('#content')).onclick=()=>{$('dialog').close();page(num+1)}}
+}
+async function page(n){
+ if(!Number.isInteger(n)||n<1||n>book.count){$('#page').value=num;return}
+ let rev=++revision;record=null;num=n;$('#page').value=n;$('#prev').disabled=n===1;$('#next').disabled=n===book.count
+ $('#paper').hidden=false;$('#closed').hidden=true;$('.coach').inert=true;$('.coach').style.opacity=.35
+ const canvas=$('canvas'),article=$('article')
+ canvas.hidden=true;article.hidden=false;article.textContent='正在读取…';$('#zoom').hidden=!book.pdf
+ let str=''
+ try{
+ if(book.pdf){
+ const p=await book.pdf.getPage(n)
+ if(rev!==revision)return
+ const size=p.getViewport({scale:1}),view=p.getViewport({scale:Math.min(1600/size.width,2500/size.height)})
+ const c=document.createElement('canvas');c.width=view.width;c.height=view.height
+ await p.render({canvasContext:c.getContext('2d'),viewport:view}).promise
+ const items=(await p.getTextContent().catch(()=>({items:[]}))).items
+ str=items.map(x=>x.str+(x.hasEOL?'\n':'')).join('')
+ if(rev!==revision)return
+ canvas.width=c.width;canvas.height=c.height;canvas.getContext('2d').drawImage(c,0,0);canvas.hidden=false;article.hidden=true
+ }else{
+ str=book.pages[n-1];article.textContent=''
+ const lines=str.split('\n')
+ if(lines[0].length<55)el('h2',lines.shift().replace(/^#+\s*/,''),article)
+ article.append(lines.join('\n'))
+ }
+ }catch{if(rev!==revision)return;article.textContent='这页无法显示，请尝试其他页或重新导出 PDF。'}
+ $('#paper').scrollTop=0;$('#paper').scrollLeft=0
+ const key=prefix+book.id+':'+n
+ const topic=str.split('\n').map(x=>x.replace(/^#+\s*/,'').trim()).find(x=>x.length>=2&&x.length<36&&!/^\d+$/.test(x))||''
+ record=read(key)||{key,title:book.title,num:n,topic,answers:['','','',''],step:0}
+ $('#topic').value=record.topic;$('#saved').textContent=record.time?'已载入笔记':''
+ $('.coach').inert=false;$('.coach').style.opacity=1
+ go(record.step)
+}
+function openBook(b){
+ book?.pdf?.destroy();book=b;$('#home').hidden=true;$('#reader').hidden=false;$('#title').textContent=b.title;$('#total').textContent=b.count;$('#page').max=b.count
+ $('canvas').className='';$('#zoom').textContent='放大';window.scrollTo(0,0);page(1)
+}
+$('#demo').onclick=()=>openBook({pages:demo,title:'七年级数学 · 有理数的加法',count:2,id:'demo'})
+$('#prev').onclick=()=>page(num-1);$('#next').onclick=()=>page(num+1)
+$('#page').onchange=e=>page(Number(e.target.value))
+$('#zoom').onclick=e=>e.currentTarget.textContent=$('canvas').classList.toggle('large')?'还原':'放大'
+$('#back').onclick=$('#desk').onclick=$('#logo').onclick=()=>{revision++;book?.pdf?.destroy();book=null;record=null;$('#reader').hidden=true;$('#home').hidden=false;window.scrollTo(0,0)}
+async function upload(f){
+ if(!f)return
+ if(!/\.(pdf|txt|md|markdown)$/i.test(f.name))return message('请选择 PDF、TXT 或 Markdown 文件。')
+ $('#pick').disabled=true;message('正在本机打开教材…')
+ try{
+ const data=await f.arrayBuffer()
+ const id=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data))).join('-')
+ const b={title:f.name,id}
+ if(/\.pdf$/i.test(f.name)){
+ const pdf=await import('./vendor/pdf.min.mjs');pdf.GlobalWorkerOptions.workerSrc='./vendor/pdf.worker.min.mjs'
+ b.pdf=await pdf.getDocument({data,cMapUrl:'./vendor/cmaps/',cMapPacked:true,standardFontDataUrl:'./vendor/standard_fonts/',wasmUrl:'./vendor/wasm/',isEvalSupported:false}).promise;b.count=b.pdf.numPages
+ }else{
+ let t=new TextDecoder().decode(data);if(t.includes('�'))t=new TextDecoder('gb18030').decode(data)
+ b.pages=[]
+ for(let chunk of t.trim().split(/\f|\n(?=#{1,3} )/)){
+ while(chunk.length>1300){let cut=chunk.lastIndexOf('\n',1300);if(cut<600)cut=1300;b.pages.push(chunk.slice(0,cut));chunk=chunk.slice(cut).trimStart()}
+ if(chunk.trim())b.pages.push(chunk)
+ }
+ b.count=b.pages.length
+ }
+ if(!b.count)return message('没有找到可阅读的内容。')
+ $('#status').hidden=true;openBook(b)
+ }catch(e){message(e.name==='PasswordException'?'请使用未加密的 PDF。':'打开失败，请检查文件是否完整并使用 HTTPS 或 localhost。')}
+ finally{$('#pick').disabled=false}
+}
+$('#pick').onclick=()=>$('#file').click()
+$('#file').onchange=e=>{upload(e.target.files[0]);e.target.value=''}
+const drop=$('#drop')
+drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')}
+drop.ondragleave=()=>drop.classList.remove('over')
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');if(!$('#pick').disabled)upload(e.dataTransfer.files[0])}
+const content=$('#content')
+function modal(t){$('#modalTitle').textContent=t;content.replaceChildren();$('dialog').showModal()}
+$('#close').onclick=()=>$('dialog').close()
+$('#method').onclick=()=>{modal('怎样用知页学习？');steps.forEach((s,i)=>{el('h3',(i+1)+'  '+s,content);el('p',desc[i],content)});el('p','你可以自由切换步骤。每页主题可修改，扫描页请手动填写。引导题按关键词匹配，答案由你对照教材自查。',content)}
+function showNote(r){
+ el('h3',r.title+' · 第 '+r.num+' 页',content);el('p',r.topic,content)
+ r.answers.forEach((a,i)=>el('pre',steps[i]+'\n'+(a||'尚未填写'),content))
+}
+$('#notes').onclick=()=>{
+ modal('学习笔记')
+ let keys=new Set(memory.keys());try{Object.keys(localStorage).filter(k=>k.startsWith(prefix)).forEach(k=>keys.add(k))}catch{}
+ const list=Array.from(keys,read).filter(Boolean).sort((a,b)=>b.time-a.time)
+ if(!list.length)return el('p','还没有笔记。打开教材，写下第一个想法后就会自动保存。',content)
+ el('p','重新选择同一份教材即可回到相应页。清理浏览器数据前请导出笔记。',content)
+ el('button','导出全部 Markdown ↓',content).onclick=()=>{
+ const md=list.map(r=>'## '+r.title+' · 第 '+r.num+' 页\n\n'+r.topic+'\n\n'+r.answers.map((a,j)=>'### '+steps[j]+'\n\n'+a).join('\n\n')).join('\n\n')
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([md],{type:'text/markdown'}));a.download='知页学习笔记.md';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+ }
+ for(const r of list){
+ const d=el('details','',content);el('summary',r.title+' · 第 '+r.num+' 页 '+r.topic,d)
+ if(book&&r.key===prefix+book.id+':'+r.num)el('button','回到这页',d).onclick=()=>{$('dialog').close();page(r.num)}
+ r.answers.forEach((a,j)=>{if(a)el('pre',steps[j]+'\n'+a,d)})
+ }
+}

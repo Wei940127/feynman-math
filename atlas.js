@@ -1,9 +1,10 @@
-import {read,store,indexBook,temporary} from './shelf.js?import=2'
+import {mountShot,isPdf} from './shot.js'
+import {read,store,indexBook,temporary} from './shelf.js?shot=1'
 import {knownEdition} from './lu7.js'
-import {links,termKey} from './extract.js'
+import {links,termKey} from './extract.js?shot=1'
 import {lessons} from './unit.js'
 import {start,leave,lessonProgress} from './course.js?visual=4'
-import {study} from './study.js?visual=4'
+import {study} from './study.js?shot=1'
 import {available,suggest} from './enrich.js'
 const $=s=>document.querySelector(s),root=document.createElement('main')
 root.id='atlas';root.hidden=true;document.body.append(root)
@@ -237,13 +238,14 @@ function inspect(){
  ${prereq?btn('建议先看 · '+esc(prereq.from.name),'node:'+prereq.from.id):''}
  ${btn(courseIndex(n)>=0?'进入配套课 →':'开始八步学习 →','learn','primary')}
  <h4>教材出处 · ${n.refs.length}</h4>${n.refs.map((a,k)=>btn(fmt(a.b.title)+' · 第 '+a.p+' 页','ref:'+k,k===selectedSrc?'chosen':'')).join('')}
- <p class="quote">${esc(r.quote||'此页没有可用文字，请打开原文。')}</p>
+ ${isPdf(r)?'<div id="sideShot"></div>':`<p class="quote">${esc(r.quote||'此页没有可用文字，请打开原文。')}</p>`}
  ${btn('翻到原文 ↗','open')}
  <details><summary>出现位置 · ${r.pages.length} 页</summary>${r.pages.map(p=>btn(p,'p:'+p)).join('')}</details>
  <h4>相关知识 · ${near.length}</h4>${near.map(e=>{const x=e.to===n?e.from:e.to;return btn('<small>'+(e.t==='先修'&&e.from===n?'后续':e.t)+'</small> '+esc(x.name),'node:'+x.id)}).join('')}
  ${other.length?'<h4>同名待核对</h4>'+other.map(x=>btn('对照 · '+fmt(x.refs[0].b.title),'compare:'+x.id)).join(''):''}
  ${btn('添加联系或合并','connect')}${n.refs.length>1?btn('单独保留此来源','split'):''}
  ${btn('修正此来源的名称','rename')}${btn('隐藏此候选','hide')}`
+ if(isPdf(r))mountShot($('#sideShot'),r,api.parse)
 }
 async function open(b,p){
  const f=await read('sources',b.id)
@@ -313,7 +315,7 @@ async function handle(e){
   if(courseIndex(n)>=0){hideAtlas();start(null,courseIndex(n));return}
   const progress=data.progress[r.k]??={level:1,notes:[],step:0}
   await save();cy?.destroy();cy=null
-  study(root,n,r,related(n),progress,save,show,()=>open(r.b,r.p))
+  study(root,n,r,related(n),progress,save,show,()=>open(r.b,r.p),api.parse)
  }
  if(act==='manual'){
   const title=prompt('补充一个知识点名称')?.trim()

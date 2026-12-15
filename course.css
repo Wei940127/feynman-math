@@ -84,3 +84,15 @@
  .goal{font-size:13px}
  .numberScene text{font-size:22px}
 }
+.sourceShot{margin:12px 0;background:#f5f7f3;border-radius:12px;padding:12px!important;font-size:14px}
+.sourceShot summary{color:#18594d;cursor:pointer}
+.shotBox{margin-top:8px;color:#52675e}
+.shotCaption{padding-bottom:8px;font-size:13px}
+.shotThumb,.atlasgrid #inspector .shotThumb{background:white;display:block;cursor:zoom-in;padding:0;width:100%;overflow:hidden;border-radius:7px;border:1px solid #e2e6df}
+.shotThumb canvas,.shotDialog canvas{display:block;width:100%;height:auto}
+.shotTools,.shotDialog>div{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.shotTools button,.atlasgrid #inspector .shotTools button{color:#19594e;font-size:13px;width:auto;padding:6px 3px}
+dialog.shotDialog{width:min(1180px,96vw);max-height:94vh;padding:12px}
+.shotDialog>section{overflow:auto;max-height:76vh}
+.shotDialog>div{padding-bottom:10px}
+.shotDialog canvas.native{width:auto;max-width:none}

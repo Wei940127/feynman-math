@@ -31,7 +31,8 @@ export function analyze(pages,id){
    const k=common.has(name)?name:id+'::'+name
    const at=flat.indexOf(name)
    const line=flat.slice(Math.max(0,at-35),Math.max(0,at)+180)
-   const quality=priority+(/叫作|称为|叫做|是指|定义|一般地/.test(line)?3:0)+(line.length>30?1:0)
+   const preface=p<=10&&/亲爱的同学|写给同学|致同学|致读者|前言|编者的话/.test(flat.slice(0,110))
+   const quality=priority-(preface?20:0)+(/叫作|称为|叫做|是指|定义|一般地/.test(line)?3:0)+(line.length>30?1:0)
    if(!nodes.has(k))nodes.set(k,{k,name,g,kind,p,quote:line,quality,pages:[]})
    const node=nodes.get(k)
    if(!node.pages.includes(p))node.pages.push(p)

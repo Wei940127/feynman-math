@@ -1,6 +1,7 @@
+import {mountShot,isPdf} from './shot.js'
 const stages=['为什么学','起点诊断','动手探索','读懂原文','换个角度','分层练习','合书讲解','迁移自查']
 const esc=t=>String(t??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
-export function study(root,n,r,edges,state,save,back,open){
+export function study(root,n,r,edges,state,save,back,open,parse){
  const pre=edges.find(e=>e.to===n&&e.t==='先修')?.from
  const bridge=edges.find(e=>e.t==='应用'||e.t==='我的联系')
  const other=bridge&&(bridge.from===n?bridge.to:bridge.from)
@@ -17,11 +18,14 @@ export function study(root,n,r,edges,state,save,back,open){
   '基础题：补全下方片段中空缺的概念，再展开核对。挑战题：改变原例的一个条件，重新求解或找出反例。写下理由。',
   '不看书向同伴解释'+target+'。说清含义、例子和一个易错点。写完再展开原文检查。',
   other?'把'+target+'用在「'+other.name+'」中。自拟一个不同情境的问题，给出解答并检验。':'把'+target+'搬到新的情境中。自己提出一个问题、作答，再用不同方法核对结论。']
+ if(isPdf(r))tasks[5]='从原页找一个例子，遮住解答试一试。改变一个条件后，结果会怎样？'
  if(locator||!r.quote){
   tasks[0]='先打开原页看一个例子。'+target+'能帮你解决什么问题？'
   tasks[5]='找一道例题，遮住解答自己试试。改一个条件，答案会怎样变化？'
  }
- function excerpt(t){
+ function excerpt(ref){
+  if(isPdf(ref))return '<div data-shot="'+(ref===r?'main':'other')+'"></div>'
+  const t=ref.quote||source
   const safe=esc(t).replaceAll(esc(n.name),val=>'<mark>'+val+'</mark>')
   return '<details class="readMore"><summary>展开教材片段</summary><div>'+safe+'</div></details>'
  }
@@ -33,13 +37,15 @@ export function study(root,n,r,edges,state,save,back,open){
   <div class="study"><aside>${stages.map((t,i)=>'<button data-step="'+i+'" class="'+(i===step?'selected':'')+'">'+(i+1)+'　'+t+'</button>').join('')}</aside>
   <section id="work"><small>${esc(r.b.title)} · 自主学习</small><h2>${stages[step]}</h2>
   <div class="taskLines">${tasks[step].split(/(?<=[。？])/).filter(Boolean).map((v,j)=>'<div><b>'+(j+1)+'</b>'+esc(v)+'</div>').join('')}</div>
-  ${reveal?(step===5?'<div class="story">'+esc(cloze)+'</div>':''):locator||!r.quote?'<button class="keyPoint" id="jumpPage">打开第 '+r.p+' 页，对照原文 ↗</button>':excerpt(source)}
-  ${step===4&&contrast?'<small>'+esc(contrast.b.title)+'</small>'+excerpt(contrast.quote):''}
+  ${step===6?'':step===5&&!isPdf(r)?'<div class="story">'+esc(cloze)+'</div>':excerpt(r)}
+  ${step===4&&contrast?'<small>'+esc(contrast.b.title)+'</small>'+excerpt(contrast):''}
   <textarea rows="6" id="response" placeholder="写下自己的思路、例子或问题…"></textarea>
-  ${reveal?'<details><summary>对照原文</summary>'+esc(source)+'</details>':''}
+  ${step===6&&isPdf(r)?excerpt(r):reveal&&!isPdf(r)?'<details><summary>对照原文</summary>'+esc(source)+'</details>':''}
   <div id="move"><button id="prior">上一步</button><button class="primary" id="continue">${step===7?'完成自查':'下一步 →'}</button></div><p id="notice"></p></section>
   <aside><h3>学习提示</h3><p>任务由教材片段和关系生成。摘录可能不完整，请在原页核对公式、插图和条件。</p><div id="ai"></div></aside></div>`
   const $=s=>root.querySelector(s)
+  if($('[data-shot=main]'))mountShot($('[data-shot=main]'),r,parse,step!==6)
+  if($('[data-shot=other]'))mountShot($('[data-shot=other]'),contrast,parse,true)
   const input=$('#response');input.value=state.notes[step]||''
   input.oninput=()=>{state.notes[step]=input.value;state.level=1;save()}
   const go=i=>{step=state.step=i;save();render()}

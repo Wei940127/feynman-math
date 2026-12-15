@@ -4,14 +4,16 @@ for(const i of document.querySelectorAll('i')){
  const k=i.dataset.icon
  i.innerHTML='<svg width="'+({upload:32,note:18,lock:15}[k])+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="'+paths[k]+'"/></svg>'
 }
-const names=['探索','讲解','查漏','迁移'],steps=['先试一试','合书讲解','回看查漏','换题验证'],desc=['读一页，挑出一个值得追问的问题，先用熟悉的办法试试。','合上教材，想象给没学过的同伴讲一遍，尽量用日常语言。','对照原页，找出漏掉的条件或说不清的一步，重新解释。','改变一个条件，先预测，再用另一种方法检查结果。']
-steps.forEach((s,j)=>{
- const card=el('section','',$('#cards')),h=el('h3','',card);el('em','0'+(j+1),h);h.append(s);el('p',desc[j],card)
+const names=['探索','讲解','查漏','迁移']
+const steps=['先试一试','合书讲解','回看查漏','换题验证']
+import {start,leave} from './course.js'
+import {lessons} from './unit.js'
+const overview=['认识学习路线','探索与讲授','练习与讲解','迁移与自查']
+const guide=['先看六个知识点，试一道起点题，缺什么就补什么。','移动数轴上的点，再从生活和数学两个角度理解。','完成两级练习，合上书讲一遍，比较后修改。','到新情境里检验想法，用综合任务找到薄弱点。']
+overview.forEach((s,j)=>{
+ const card=el('section','',$('#cards')),h=el('h3','',card);el('em','0'+(j+1),h);h.append(s);el('p',guide[j],card)
  el('button',names[j],$('#tabs')).onclick=()=>go(j)
 })
-const demo=[
-'有理数的加法\n清晨气温为 −3 ℃，中午比清晨升高了 5 ℃。中午是多少摄氏度？\n\n在数轴上，从 −3 出发，向右走 3 格到达 0，再向右走 2 格，到达 2。\n\n−3　−2　−1　 0　 1　 2\n ● ────────────→ ●\n\n所以 (−3) + 5 = 2。\n\n想一想，升温后一定在零上吗？',
-'相反数的和\n从家出发向东走 4 米，再向西走 4 米，最后相对家的位置是多少？\n\n规定向东为正，向西为负。两次位置变化分别记为 +4 和 −4。\n\n4 + (−4) = 0\n\n一个数与它的相反数相加得 0。位置变化为 0，总路程却有 8 米。']
 const generic=['这一页试图解决什么问题？选一个最简单的例子，你会怎样开始？','假设同伴第一次听说这个主题。用一个具体例子说明它有什么用，再解释为什么成立。','对照你刚才的讲解与原页。哪一句缺少理由？补上关键条件，再用自己的话改写。','改变例子里的一个条件。先预测结论，再给出推理或反例，说明原来的办法是否仍然适用。']
 const prompts=[
  [/相反数/,['向东走 4 米再向西走 4 米。位置变化和路程一样吗？','不用“相反数”这个词，讲讲为什么两个变化可以抵消。','你有没有交代正方向？回看原页，补清楚 0 和 8 分别表示什么。','先向西走 6 米，再向东走 5 米。画图检查最终位置和总路程。']],
@@ -92,11 +94,52 @@ function openBook(b){
  book?.pdf?.destroy();book=b;$('#home').hidden=true;$('#reader').hidden=false;$('#title').textContent=b.title;$('#total').textContent=b.count;$('#page').max=b.count
  $('canvas').className='';$('#zoom').textContent='放大';window.scrollTo(0,0);page(1)
 }
-$('#demo').onclick=()=>openBook({pages:demo,title:'七年级数学 · 有理数的加法',count:2,id:'demo'})
+$('#demo').onclick=()=>start()
+$('#courseLink').onclick=()=>start({page,match:book.match})
+$('#outline').onclick=()=>outline(book)
+async function outline(b,all=false){
+ modal('教材目录与知识点')
+ const p=el('p','在本机识别标题…',content)
+ if(!b.entries||all){
+ b.entries??=[];b.match??=[]
+ const words=['正数和负数','有理数的分类','数轴','相反数','绝对值','有理数的大小比较']
+ for(let n=(b.scanned||0)+1;n<=(all?b.count:Math.min(b.count,40));n++){
+ if(b!==book||!p.isConnected||!$('dialog').open)return
+ b.scanned=n
+ if(n%5===0)p.textContent='正在本机读取第 '+n+' / '+b.count+' 页。关闭可暂停。'
+ let t=b.pages?.[n-1]||''
+ if(b.pdf)try{
+ const pg=await b.pdf.getPage(n)
+ t=(await pg.getTextContent()).items.map(v=>v.str+(v.hasEOL?'\n':'')).join('')
+ }catch{continue}
+ const a=t.normalize('NFKC').replace(/\s/g,'')
+ if(/目录第一章有理数.*第二章有理数的运算/.test(a)&&a.includes('正数和负数')&&a.includes('有理数及其大小比较')&&b.count>=30&&n===5){
+ b.match=[9,14,16,18,20,22]
+ }
+ if(!a.includes('目录')){
+ words.forEach((w,k)=>{if(a.includes(w)&&!b.match[k])b.match[k]=n})
+ const title=t.split('\n').map(x=>x.replace(/^#+\s*/,'').trim()).find(x=>x.length>=2&&x.length<35&&!b.entries.some(z=>z.title===x))
+ if(title&&!b.entries.some(z=>z.title===title))b.entries.push({n,title})
+ }
+ }
+ }
+ if(book!==b||!p.isConnected)return
+ p.textContent='已初筛 '+b.scanned+' / '+b.count+' 页，页码按文件计算。扫描页可直接阅读。'
+ if(b.scanned<b.count)el('button','继续提取全书标题',content).onclick=()=>outline(b,true)
+ if(b.match.some(Boolean)){
+ el('button','进入配套课程 · 人教版有理数 →',content).onclick=()=>{$('dialog').close();$('#courseLink').click()}
+ el('p','以下为可能相关的原文页，配套课程使用独立编写的例题。',content)
+ lessons.forEach((x,k)=>{if(b.match[k])jump(x.name,b.match[k])})
+ }
+ el('h3','原文标题预览',content)
+ if(!b.entries.length)el('p','未识别到标题。可手动翻页，或在工具栏选择有理数课程。',content)
+ b.entries.forEach(x=>jump(x.title,x.n))
+ function jump(title,n){el('button',title+' · 第 '+n+' 页',content).onclick=()=>{$('dialog').close();page(n)}}
+}
 $('#prev').onclick=()=>page(num-1);$('#next').onclick=()=>page(num+1)
 $('#page').onchange=e=>page(Number(e.target.value))
 $('#zoom').onclick=e=>e.currentTarget.textContent=$('canvas').classList.toggle('large')?'还原':'放大'
-$('#back').onclick=$('#desk').onclick=$('#logo').onclick=()=>{revision++;book?.pdf?.destroy();book=null;record=null;$('#reader').hidden=true;$('#home').hidden=false;window.scrollTo(0,0)}
+$('#back').onclick=$('#desk').onclick=$('#logo').onclick=()=>{leave();revision++;book?.pdf?.destroy();book=null;record=null;$('#reader').hidden=true;$('#home').hidden=false;window.scrollTo(0,0)}
 async function upload(f){
  if(!f)return
  if(!/\.(pdf|txt|md|markdown)$/i.test(f.name))return message('请选择 PDF、TXT 或 Markdown 文件。')
@@ -107,7 +150,8 @@ async function upload(f){
  const b={title:f.name,id}
  if(/\.pdf$/i.test(f.name)){
  const pdf=await import('./vendor/pdf.min.mjs');pdf.GlobalWorkerOptions.workerSrc='./vendor/pdf.worker.min.mjs'
- b.pdf=await pdf.getDocument({data,cMapUrl:'./vendor/cmaps/',cMapPacked:true,standardFontDataUrl:'./vendor/standard_fonts/',wasmUrl:'./vendor/wasm/',isEvalSupported:false}).promise;b.count=b.pdf.numPages
+ const assets=new URL('./vendor/',import.meta.url).href
+ b.pdf=await pdf.getDocument({data,cMapUrl:assets+'cmaps/',cMapPacked:true,standardFontDataUrl:assets+'standard_fonts/',wasmUrl:assets+'wasm/',isEvalSupported:false}).promise;b.count=b.pdf.numPages
  }else{
  let t=new TextDecoder().decode(data);if(t.includes('�'))t=new TextDecoder('gb18030').decode(data)
  b.pages=[]
@@ -118,7 +162,7 @@ async function upload(f){
  b.count=b.pages.length
  }
  if(!b.count)return message('没有找到可阅读的内容。')
- $('#status').hidden=true;openBook(b)
+ $('#status').hidden=true;openBook(b);outline(b)
  }catch(e){message(e.name==='PasswordException'?'请使用未加密的 PDF。':'打开失败，请检查文件是否完整并使用 HTTPS 或 localhost。')}
  finally{$('#pick').disabled=false}
 }
@@ -129,15 +173,16 @@ drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')}
 drop.ondragleave=()=>drop.classList.remove('over')
 drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');if(!$('#pick').disabled)upload(e.dataTransfer.files[0])}
 const content=$('#content')
-function modal(t){$('#modalTitle').textContent=t;content.replaceChildren();$('dialog').showModal()}
+function modal(t){$('#modalTitle').textContent=t;content.replaceChildren();if(!$('dialog').open)$('dialog').showModal()}
 $('#close').onclick=()=>$('dialog').close()
-$('#method').onclick=()=>{modal('怎样用知页学习？');steps.forEach((s,i)=>{el('h3',(i+1)+'  '+s,content);el('p',desc[i],content)});el('p','你可以自由切换步骤。每页主题可修改，扫描页请手动填写。引导题按关键词匹配，答案由你对照教材自查。',content)}
+$('#method').onclick=()=>{modal('怎样用知页学习？');overview.forEach((s,i)=>{el('h3',(i+1)+'  '+s,content);el('p',guide[i],content)});el('p','完整教学目前覆盖人教版七上第一章。其他章节可使用原文阅读与四步笔记。设备端 AI 需浏览器支持中文模型，默认使用本地课程讲解。',content)}
 function showNote(r){
  el('h3',r.title+' · 第 '+r.num+' 页',content);el('p',r.topic,content)
  r.answers.forEach((a,i)=>el('pre',steps[i]+'\n'+(a||'尚未填写'),content))
 }
 $('#notes').onclick=()=>{
  modal('学习笔记')
+ el('button','有理数 · 查看学习档案',content).onclick=()=>{$('dialog').close();start(book?{page,match:book.match}:null);$('#unit [data-do="archive"]').click()}
  let keys=new Set(memory.keys());try{Object.keys(localStorage).filter(k=>k.startsWith(prefix)).forEach(k=>keys.add(k))}catch{}
  const list=Array.from(keys,read).filter(Boolean).sort((a,b)=>b.time-a.time)
  if(!list.length)return el('p','还没有笔记。打开教材，写下第一个想法后就会自动保存。',content)

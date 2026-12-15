@@ -1,4 +1,5 @@
-import {read,store,indexBook} from './shelf.js'
+import {read,store,indexBook,temporary} from './shelf.js?import=2'
+import {knownEdition} from './lu7.js'
 import {links,termKey} from './extract.js'
 import {lessons} from './unit.js'
 import {start,leave,lessonProgress} from './course.js?atlas=1'
@@ -59,9 +60,20 @@ export async function setup(actions){
  api=actions
  $('#atlasLink').onclick=()=>{if(!busy)show()}
  $('#file').multiple=true
- root.addEventListener('click',handle)
+ root.addEventListener('click',e=>handle(e).catch(err=>api.message(reason(err))))
  try{await init();if(books.length&&!busy&&!$('#home').hidden)show()}
  catch{api.message('浏览器无法使用本地书架。请允许网站使用本地存储。')}
+}
+function reason(e){
+ const message=e?.message||''
+ if(e?.name==='PasswordException')return '此 PDF 需要密码，请选择已解锁的副本。'
+ if(e?.name==='InvalidPDFException')return '未能读取 PDF 结构，请检查原文件能否完整打开。'
+ if(/NotReadable|NotFound/.test(e?.name))return '无法读取文件，请先把原件保存到本机，再重新选择。'
+ if(message==='格式')return '支持 PDF、TXT 和 Markdown。'
+ if(message==='空教材')return '文件为空，请重新选择。'
+ if(/module|worker|fetch|import/i.test(message))return 'PDF 组件加载失败，请检查网络后刷新页面。'
+ if(/buffer|memory|allocation/i.test(message))return '浏览器可用内存不足，请关闭其他页面再试。'
+ return '未能完成此操作（'+e?.name+' · '+message.slice(0,140)+'）'
 }
 export async function upload(files,ocr=false){
  if(busy||!files.length)return
@@ -72,16 +84,16 @@ export async function upload(files,ocr=false){
   let b
   try{
    root.innerHTML='<section class="loading"><div class="kicker">本地书架 · '+(notes.length+1)+' / '+files.length+'</div><h2>'+esc(file.name)+'</h2><p id="scan">正在打开文件…</p><progress max="1" value="0"></progress>'+btn('停止导入','cancel')+'</section>'
-   b=await api.parse(file)
+   b=await knownEdition(file) || await api.parse(file)
    const exists=books.some(x=>x.id===b.id)
    const result=await indexBook(b,file,(n,msg)=>{if($('#scan')){$('#scan').textContent=msg+' · '+n+' / '+b.count+' 页';$('progress').value=n/b.count}},()=>stop,ocr)
  filter=files.length>1?'':result.id
-   notes.push(exists&&!ocr?'此书已在书架，已定位原记录':result.count+' 页 · 提取 '+result.nodes.length+' 个候选知识点')
-  }catch(e){notes.push(stop?'已停止导入':esc(file.name)+' 导入失败，请检查格式、加密情况和可用存储空间。');console.warn(e)}
-  finally{await b?.pdf?.destroy()}
+   notes.push(result.edition?'已匹配鲁教版七上（2025 秋）· 210 页 · 6 章 · '+result.nodes.length+' 个索引节点':exists&&!ocr?'此书已在书架，已定位原记录':result.count+' 页 · 提取 '+result.nodes.length+' 个候选知识点')
+  }catch(e){notes.push(stop?'已停止导入':esc(file.name)+' 导入失败：'+esc(reason(e)));console.warn(e)}
+  finally{try{await b?.pdf?.destroy()}catch{}}
  }
  busy=false
- await init()
+ try{await init()}catch(e){notes.push('书架读取失败：'+esc(reason(e)))}
  toast=notes.join('　')+'　·　地图净增 '+(nodes.length-before)+' 个节点'
  q='';mode='all';chosen=null;view='graph';show()
 }
@@ -91,6 +103,7 @@ function show(){
  const b=books.find(x=>x.id===filter)
  root.innerHTML=`<div class="atbar"><div><div class="kicker">知页　/　个人学习空间</div><h1>我的知识地图</h1></div><div>${btn('有理数课程','unit')}${btn('＋ 添加教材','add','primary')}</div></div>
  <div class="stats">${[['教材',books.length],['知识点',nodes.length],['知识联系',edges.length],['跨书节点',nodes.filter(n=>new Set(n.refs.map(r=>r.b.id)).size>1).length],['迁移通过',nodes.filter(n=>status(n)===3).length]].map(([label,v])=>'<span><b>'+v+'</b> '+label+'</span>').join('')}</div>
+ ${temporary?'<p class="notice">当前为临时阅读模式。浏览器限制了本地存储或空间不足，本次新增教材和地图修改在刷新后会丢失。</p>':''}
  ${toast?'<p class="notice">'+toast+'</p>':''}
  <div class="atlasgrid"><aside><h3>我的书架</h3>${btn('全部教材','all',filter?'':'chosen')}
  ${books.map((t,j)=>btn('<span>'+fmt(t.title,25)+'</span><small>'+t.count+' 页 · '+t.nodes.length+' 个候选</small>','shelf:'+j,t===b?'chosen':'')).join('')}
@@ -182,7 +195,7 @@ function inspect(){
 async function open(b,p){
  const f=await read('sources',b.id)
  if(!f)return api.message('请重新添加原教材。')
- const raw=await api.parse(f)
+ const raw=await api.parse(f,b.id)
  raw.match=lessons.map(l=>b.nodes.find(n=>n.name===l.name)?.p)
  hideAtlas();api.open(raw,p)
 }

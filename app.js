@@ -1,4 +1,4 @@
-import {setup,upload,hideAtlas} from './atlas.js'
+import {setup,upload,hideAtlas} from './atlas.js?import=2'
 const $=s=>document.querySelector(s), el=(tag,str,parent)=>{const n=document.createElement(tag);n.textContent=str;parent.append(n);return n}
 const paths={note:'M5 3H20V21H5ZM9 3V21M12 9H17M12 13H16',upload:'M12 16V3M6 9L12 3L18 9M3 15V20Q3 21 5 21H19Q21 21 21 20V15',lock:'M5 10H19V21H5ZM8 10V7A4 4 0 0 1 16 7V10M12 14V17'}
 for(const i of document.querySelectorAll('i')){
@@ -102,15 +102,24 @@ $('#prev').onclick=()=>page(num-1);$('#next').onclick=()=>page(num+1)
 $('#page').onchange=e=>page(Number(e.target.value))
 $('#zoom').onclick=e=>e.currentTarget.textContent=$('canvas').classList.toggle('large')?'还原':'放大'
 $('#back').onclick=$('#desk').onclick=$('#logo').onclick=()=>{hideAtlas();leave();revision++;book?.pdf?.destroy();book=null;record=null;$('#reader').hidden=true;$('#home').hidden=false;window.scrollTo(0,0)}
-async function parse(f){
+async function parse(f,priorId){
  if(!/\.(pdf|txt|md|markdown)$/i.test(f.name))throw Error('格式')
- const data=await f.arrayBuffer()
- const id=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data))).join('-')
+ if(!f.size)throw Error('空教材')
+ const data=priorId&&/\.pdf$/i.test(f.name)?null:await f.arrayBuffer()
+ const id=priorId||Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data))).join('-')
  const b={title:f.name,id}
  if(/\.pdf$/i.test(f.name)){
- const pdf=await import('./vendor/pdf.min.mjs');pdf.GlobalWorkerOptions.workerSrc='./vendor/pdf.worker.min.mjs'
+ const pdf=await import('./vendor/pdf-compat.js');pdf.GlobalWorkerOptions.workerSrc=new URL('./vendor/pdf-worker-compat.js',import.meta.url).href
  const assets=new URL('./vendor/',import.meta.url).href
- b.pdf=await pdf.getDocument({data,cMapUrl:assets+'cmaps/',cMapPacked:true,standardFontDataUrl:assets+'standard_fonts/',wasmUrl:assets+'wasm/',isEvalSupported:false}).promise;b.count=b.pdf.numPages
+ const opts={cMapUrl:assets+'cmaps/',cMapPacked:true,standardFontDataUrl:assets+'standard_fonts/',wasmUrl:assets+'wasm/',isEvalSupported:false}
+ if(data)opts.data=data
+ else{
+  const size=512*1024
+  const range=new pdf.PDFDataRangeTransport(f.size,new Uint8Array(await f.slice(0,size).arrayBuffer()))
+  range.requestDataRange=async(from,end)=>{const bytes=await f.slice(from,end).arrayBuffer();range.onDataRange(from,new Uint8Array(bytes))}
+  Object.assign(opts,{range,length:f.size,rangeChunkSize:size,disableStream:true,disableAutoFetch:true})
+ }
+ b.pdf=await pdf.getDocument(opts).promise;b.count=b.pdf.numPages
  }else{
  let t=new TextDecoder().decode(data);if(t.includes('�'))t=new TextDecoder('gb18030').decode(data)
  b.pages=[]

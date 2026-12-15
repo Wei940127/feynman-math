@@ -1,0 +1,8 @@
+#!/bin/sh
+# Review the user guide on interface and course changes.
+changed=$(git diff --cached --name-only --diff-filter=ACDMR)
+if echo "$changed" | grep -Eq '^[^/]+\.(html|js|css)$' &&
+   ! echo "$changed" | grep -Eq '^(help.js|GUIDE-REVIEW.md)$'; then
+  echo "????? help.js????????????? GUIDE-REVIEW.md ???????" >&2
+  exit 1
+fi

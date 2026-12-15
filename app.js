@@ -1,3 +1,4 @@
+import './help.js'
 import {spread} from './spread.js'
 import {setup,upload,hideAtlas,renderDesk} from './atlas.js?library=1'
 const $=s=>document.querySelector(s), el=(tag,str,parent)=>{const n=document.createElement(tag);n.textContent=str;parent.append(n);return n}
@@ -144,7 +145,7 @@ drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');if(!$('#pick').
 const content=$('#content')
 function modal(t){$('#modalTitle').textContent=t;content.replaceChildren();if(!$('dialog').open)$('dialog').showModal()}
 $('#close').onclick=()=>$('dialog').close()
-$('#method').onclick=()=>{modal('怎样用知页学习？');overview.forEach((s,i)=>{el('h3',(i+1)+'  '+s,content);el('p',guide[i],content)});el('p','完整教学目前覆盖人教版七上第一章。其他章节由本机初筛知识点并提供八步自学任务。教材原件存入浏览器书架。设备端 AI 需浏览器支持中文模型，默认使用本地课程讲解。',content)}
+
 function showNote(r){
  el('h3',r.title+' · 第 '+r.num+' 页',content);el('p',r.topic,content)
  r.answers.forEach((a,i)=>el('pre',steps[i]+'\n'+(a||'尚未填写'),content))

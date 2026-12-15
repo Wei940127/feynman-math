@@ -22,3 +22,7 @@
 ## 本地依赖
 
 PDF.js 5.6.205、Cytoscape.js 3.33.1、Tesseract.js 7 与 Tesseract core 的许可证随 vendor 提供。中文模型取自 [tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast/blob/main/chi_sim.traineddata)，适用 Apache 2.0，见 vendor/core-LICENSE。
+
+## 使用指南维护
+
+修改用户功能时须在同一提交更新 help.js，具体检查见 GUIDE-REVIEW.md。新克隆仓库后执行 git config --local core.hooksPath .githooks 启用提交检查。

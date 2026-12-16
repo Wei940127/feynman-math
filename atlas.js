@@ -1,7 +1,7 @@
-import {bookLab} from './booklab.js?v=3'
+import {bookLab} from './booklab.js?v=4'
 import {directory,records} from './review.js'
 import {backupPanel} from './backup.js'
-import {paths} from './pathways.js?booklab=3'
+import {paths} from './pathways.js?workspace=1'
 import {library} from './library.js?next=1'
 import {mountShot,isPdf} from './shot.js?next=1'
 import {read,store,indexBook,temporary} from './shelf.js?next=1'
@@ -75,6 +75,7 @@ async function init(){
 }
 export async function setup(actions){
  api=actions
+ $('#globalLab').onclick=()=>$('#reader').hidden?launchLab():$('#pageLab').click()
  $('#atlasLink').onclick=()=>{if(!busy)show()}
  $('#file').multiple=true
  root.addEventListener('click',e=>handle(e).catch(err=>api.message(reason(err))))

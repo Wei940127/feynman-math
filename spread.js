@@ -1,4 +1,4 @@
-import {desk} from './desk.js'
+import {desk} from './desk.js?v=4'
 import {selectArea,formulaLab} from './selection.js?next=1'
 import {workshop} from './workshop.js?next=1'
 const $=id=>document.getElementById(id)
@@ -99,6 +99,22 @@ export function spread(book,p,layout,page,message,str){
     c.getContext('2d').drawImage(src,-left*src.width,-up*src.height)
    }
    if(cut&&layout){
+    const hints=make(card,'details','','hintBox')
+    make(hints,'summary','例题提示 · 一次看一步')
+    const text=cut.text||cut.name
+    const prompts=[
+     '先圈出已知条件，写下要求的量。'+(text.match(/[^。；\n]{1,45}[？?]/)?.[0]||'用自己的话复述题目。'),
+     /函数|y\s*[=＝]/i.test(text)?'试着让 x 取 0 和 1，分别求 y。把这两个点标出来。':/角|三角|对称|圆|图形/.test(text)?'画一张简图，把题里给出的相等、垂直或平行关系标出来。':/方程|[=＝]/.test(text)?'找出等号两边表示的量。能否在两边做同一种运算，简化等式？':'先用一组容易计算的数试一试，看看哪些量一起变化。',
+     '换个方法检验，把结果放回题目，逐条检查原来的条件。']
+    const lines=make(hints,'div')
+    const more=make(hints,'button','给我一个提示','',()=>{
+     make(lines,'p',prompts[lines.children.length])
+     more.hidden=lines.children.length===prompts.length
+     more.textContent='再提示一步'
+    })
+    hints.open=d.hintCut===cut
+    if(hints.open){delete d.hintCut;more.click()}
+
     const image=card.querySelector('canvas'),target=ink.querySelector('.cut.picked')
     const question=make(card,'p','用自己的话说说，这里写了什么？能举一个例子吗？')
     question.hidden=true
@@ -183,9 +199,10 @@ export function spread(book,p,layout,page,message,str){
   try{
    const n=await d.add(name,p)
    memo.clips.unshift({p,name,k:n.k,box,text,color:$('inkColor').value})
+   if(intent==='hint')d.hintCut=memo.clips[0]
    if(intent==='ask')d.askCut=memo.clips[0]
    await d.save()
-   if(d.memo.page===p){d.mode='摘录';d.pending={n,cut:memo.clips[0]};spread(book,p,layout,page,message,str)}
+   if(d.memo.page===p){d.mode='摘录';d.pending={n,cut:memo.clips[0]};spread(book,p,layout,page,message,str);if(intent==='lab')d.launch(p,n,memo.clips[0])}
   }catch{message('摘录未保存，请检查浏览器存储空间。')}
  }
  desk(book,p,page,layout,mode,c=>choose(find(c),c))

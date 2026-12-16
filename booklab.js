@@ -1,5 +1,5 @@
-import {symmetry} from './symmetry.js?v=3'
-import {inquiry} from './inquiry.js?booklab=1'
+import {symmetry} from './symmetry.js?v=4'
+import {inquiry} from './inquiry.js?workspace=1'
 import {labs,matchLab} from './labs.js?explore=1'
 import {formulaLab} from './selection.js?next=1'
 
@@ -19,8 +19,9 @@ export function bookLab({books,data,save,visit,visible,refresh},start={}){
  const dlg=add(document.body,'dialog','','portfolio bookLab')
  const header=add(dlg,'div','','folioBar')
  add(header,'h2','自由实验室')
- add(header,'button','关闭 ×').onclick=()=>dlg.close()
+ add(header,'button','← 返回').onclick=()=>dlg.close()
  dlg.onclose=()=>{dlg.remove();refresh?.()}
+ dlg.setAttribute('aria-label','自由实验室')
  const context=add(dlg,'div','','labContext')
  const bookField=add(context,'label','教材')
  const shelf=add(bookField,'select');shelf.ariaLabel='实验关联教材'
@@ -76,7 +77,7 @@ export function bookLab({books,data,save,visit,visible,refresh},start={}){
   const p=n&&(pageHas(n,reading)?reading:n.p)
   const id=n&&JSON.stringify([n.k,p])
   const room=n?((memo.labRooms??={})[id]??={left:{},right:{}}):(data.sandbox??={left:{},right:{}})
-  const clip=book===start.book&&start.node===n?start.cut:null
+  const clip=book===start.book&&start.node?.k===n?.k?start.cut:null
   const source=clip?.text||(n&&p===n.p?n.quote:'')||''
   const matched=n?(clip?formulaLab(clip.text,n.name):matchLab(n.name)):matchLab('一次函数')
   const guided=n?.name.includes('中心对称')

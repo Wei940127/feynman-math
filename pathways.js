@@ -52,7 +52,7 @@ export function diagnoseTrial(host,n,d,key,tip,lab){
 function openDialog(title){
  const dialog=document.createElement('dialog');dialog.className='portfolio'
  const bar=add(dialog,'div','');bar.className='folioBar'
- add(bar,'h2',title);add(bar,'button','关闭 ×',()=>dialog.close())
+ add(bar,'h2',title);add(bar,'button','← 返回',()=>dialog.close())
  document.body.append(dialog);dialog.onclose=()=>dialog.remove();dialog.showModal()
  return dialog
 }

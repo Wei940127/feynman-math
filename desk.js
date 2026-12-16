@@ -133,15 +133,33 @@ export function desk(book,p,page,layout,mode,selectClip){
   else if(m.quiet)$('focusRead').click()
  }}
  document.addEventListener('keydown',escape)
+ const trail=m.trail??={list:[],index:-1}
+ if(trail.list[trail.index]!==p){
+  trail.list.splice(trail.index+1,Infinity,p)
+  if(trail.list.length>80)trail.list.shift()
+  trail.index=trail.list.length-1
+  save()
+ }
+ for(const [key,direction] of [['rewind',-1],['forward',1]]){
+  const b=$(key),index=trail.index+direction,dest=trail.list[index]
+  b.disabled=!dest
+  b.title=dest?'第 '+dest+' 页':b.ariaLabel
+  b.onclick=()=>{trail.index=index;save();page(dest)}
+ }
  const before=$('beforePage'),after=$('afterPage')
  function flow(){
   $('scrollMode').textContent=m.flow?'切换单页':'连续滚动'
   before.hidden=after.hidden=true
-  if(!m.flow)return
+  $('facing').hidden=!layout
+  const facing=!!(layout&&m.facing)
+  $('facing').textContent=facing?'单页':'双页'
+  $('facing').onclick=()=>{m.facing=!facing;m.flow=false;save();page(p)}
+  paper.classList.toggle('facing',facing&&p<book.count)
+  if(!m.flow&&!facing)return
   const current=layout?sheet:$('paperText')
   const rebase=d.offset;delete d.offset
   for(const [el,num] of [[before,p-1],[after,p+1]]){
-   if(num<1||num>book.count)continue
+   if((facing&&el===before)||num<1||num>book.count)continue
    el.hidden=false;el.replaceChildren()
    el.setAttribute('aria-label','翻到第 '+num+' 页')
    el.onclick=()=>page(num)
@@ -157,6 +175,7 @@ export function desk(book,p,page,layout,mode,selectClip){
     })().catch(()=>{if(live)el.textContent='点此查看第 '+num+' 页'})
    }else{el.style.aspectRatio='auto';el.textContent=book.pages[num-1]}
   }
+  if(facing)return
   function offset(el){return el.getBoundingClientRect().top-paper.getBoundingClientRect().top}
   paper.scrollTop+=offset(current)-(rebase??14)
   let pending=false
@@ -167,10 +186,10 @@ export function desk(book,p,page,layout,mode,selectClip){
    if(next&&current.offsetHeight>=paper.clientHeight*.45){pending=true;d.offset=offset(next);page(p+(next===before?-1:1))}
   }
  }
- $('scrollMode').onclick=()=>{m.flow=!m.flow;save();page(p)}
+ $('scrollMode').onclick=()=>{m.facing=false;m.flow=!m.flow;save();page(p)}
  flow()
  teardown=()=>{
-  live=false;document.removeEventListener('keydown',escape);paper.onscroll=null
+  paper.classList.remove('facing');live=false;document.removeEventListener('keydown',escape);paper.onscroll=null
   before.hidden=after.hidden=true;before.replaceChildren();after.replaceChildren()
   layer.replaceChildren();drawer.hidden=true;dock.inert=true
  }

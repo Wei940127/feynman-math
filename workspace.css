@@ -1,0 +1,33 @@
+header nav{gap:clamp(4px,1.7vw,28px)}
+header nav button{white-space:nowrap}
+button:focus-visible,summary:focus-visible{outline:3px solid #d57b32;outline-offset:2px}
+body:has(dialog.portfolio[open]){overflow:hidden}
+dialog.portfolio{width:100%;height:100dvh;max-height:100dvh;max-width:none;border:0;border-radius:0;margin:0;padding:0 max(16px,calc((100vw - 1240px)/2)) 32px;background:#f8f7f2;color:#213f36}
+.bookLab .folioBar{background:#f8f7f2;border-bottom:1px solid #d7e2da;margin-bottom:12px}
+.bookLab .labTrail{border-radius:12px}
+.bookLab .symCanvas.turnable,.symCanvas:has([data-drag]){touch-action:none}
+.symCanvas [data-drag],.turnable svg{cursor:grab}
+.symCanvas:active svg{cursor:grabbing}
+.symCanvas text{pointer-events:none;user-select:none}
+.symControls small{display:block}
+#reader #paper.facing:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:8px}
+#reader .facing #afterPage{margin:0;opacity:1;padding:0;border:0}
+#reader .facing #sheet.large,#reader .facing:has(.large) #afterPage{width:100%}
+#reader #paper.facing:has(.large){grid-template-columns:80% 80%}
+#reader .toolbar button:disabled{opacity:.35}
+#reader .pager,#reader .toolbar{flex-wrap:wrap;height:auto}
+#reader .toolbar strong{min-width:0}
+#clipForm form>div{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.hintBox{padding:10px;background:#fff4dc;border-radius:12px;margin:8px 0}
+.hintBox summary{cursor:pointer;font-weight:bold}
+@media(min-width:960px){
+.bookLab .symLab{display:grid;grid-template-columns:minmax(0,1fr) 330px;max-width:none;gap:8px 24px;align-items:start}
+.symLab>*{grid-column:2}
+.symLab .symGoal,.symLab .symNav{grid-column:1/-1}
+.symLab .symCanvas{grid-column:1;grid-row:3/7;margin:0}
+.symLab .symRead{grid-column:1;grid-row:7}
+.bookLab .symCanvas svg{max-height:clamp(320px,49vh,620px)}
+.symLab .symFoot{grid-row:6}
+.symLab .symControls,.symLab .symCoach{margin:0}
+}
+@media(max-width:760px){header nav{overflow-x:auto;scrollbar-width:thin}header nav button{flex-shrink:0}#reader .toolbar{row-gap:3px}#reader .pager{padding:4px}}

@@ -1,4 +1,4 @@
-import {labs,experiment} from './labs.js?explore=1'
+import {labs,experiment} from './labs.js?workspace=1'
 
 function add(parent,tag,txt='',cls=''){
  const item=document.createElement(tag)

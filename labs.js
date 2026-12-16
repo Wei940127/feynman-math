@@ -91,11 +91,28 @@ export function experiment(host,lab){
   plot.onpointerdown=e=>{plot.setPointerCapture(e.pointerId);move(e)}
   plot.onpointermove=e=>{if(plot.hasPointerCapture(e.pointerId))move(e)}
  }
+ if(lab[0]==='四边形'){
+  const input=knobs.querySelectorAll('input')[2]
+  let start
+  plot.style.touchAction='none'
+  plot.style.cursor='ew-resize'
+  const localX=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform(plot.querySelector('svg').getScreenCTM().inverse()).x
+  plot.onpointerdown=e=>{
+   if(!e.isPrimary||!e.target.closest('svg'))return
+   plot.setPointerCapture(e.pointerId)
+   start={x:localX(e),value:Number(input.value)}
+  }
+  plot.onpointermove=e=>{
+   if(!start||!plot.hasPointerCapture(e.pointerId))return
+   input.value=Math.round(start.value+(localX(e)-start.x)/20)
+   paint()
+  }
+ }
  knobs.oninput=paint
  if(!lab[8])for(const count of [1,100,1000,0]){
   const b=document.createElement('button');b.textContent=count?'投 '+count+' 次':'清零'
   b.onclick=()=>{if(!count)heads=total=0;for(let i=0;i<count;i++)heads+=Math.random()<.5?1:0;total+=count;paint()};knobs.append(b)
  }
- host.querySelector('p').textContent='试两组数，再用自己的话解释变化。'
+ host.querySelector('p').textContent=lab[0]==='四边形'?'左右拖动图形，保持底和高不变，观察面积。':'试两组数，再用自己的话解释变化。'
  paint()
 }

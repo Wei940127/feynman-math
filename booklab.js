@@ -1,5 +1,6 @@
+import {pad} from './pad.js'
 import {symmetry} from './symmetry.js?v=4'
-import {inquiry} from './inquiry.js?workspace=1'
+import {inquiry} from './inquiry.js?practice=1'
 import {labs,matchLab} from './labs.js?explore=1'
 import {formulaLab} from './selection.js?next=1'
 
@@ -88,6 +89,7 @@ export function bookLab({books,data,save,visit,visible,refresh},start={}){
    add(trail,'button','回到课本 P'+p+' →').onclick=()=>{dlg.close();visit(book,n,p)}
    if(guided){
     const records=(memo.experiments??={})[id]??={}
+    add(work,'button','把实验图放入草稿纸','labPad').onclick=()=>pad(memo,p,save,work.querySelector('.symCanvas svg'),n.name+' · 实验',String(Date.now()))
     symmetry(add(work,'section','','symLab'),records['中心对称 · 半圈实验']??={samples:[]},save,add)
    }else if(!matched)add(work,'small','本知识点使用教材对照实验。也可以手动选择其他工具。')
    else add(work,'small','推荐工具 · '+matched[0]+'　先记录 A，再改变一个条件记录 B。')
@@ -104,12 +106,22 @@ export function bookLab({books,data,save,visit,visible,refresh},start={}){
    const side=key==='left'?'左':'右'
    const block=add(pair,'div','','workArea')
    add(block,'strong',side==='左'?'主实验':'对照实验 · 改变一个条件','compareTitle')
+   if(n)add(block,'button','把实验图放入草稿纸','labPad').onclick=()=>{
+    const svg=block.querySelector('.plot svg')
+    if(svg)pad(memo,p,save,svg,n.name+' · 实验',JSON.stringify([n.k,key,Date.now()]))
+    else pad(memo,p,save)
+   }
    const state=room[key],notes=n?((memo.experiments??={})[id]??={}):state
-   const tool=state.tool==='教材对照实验'?null:state.tool&&state.tool!==matched?.[0]?labs.find(l=>l[0]===state.tool):matched
+   const planned=start.challenge&&key==='left'&&book===start.book&&start.node?.k===n?.k
+   const tool=planned?matched:state.tool==='教材对照实验'?null:state.tool&&state.tool!==matched?.[0]?labs.find(l=>l[0]===state.tool):matched
    inquiry(add(block,'div'),{name:n?.name||'我的问题',page:p,source,lab:tool,notes,save,
     prefix:n?'自由实验·'+side+' · '+n.name+' · ':'',onTool:name=>{if(state.tool!==name){state.tool=name;save()}}})
   }
  }
  shelf.onchange=switchBook;picker.onchange=render
  switchBook();dlg.showModal()
+ if(start.challenge){
+  const quest=work.querySelector('.quest')
+  if(quest){quest.open=true;quest.scrollIntoView({block:'center'})}
+ }
 }

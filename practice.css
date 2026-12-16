@@ -1,0 +1,30 @@
+#today{margin:18px 0;padding:15px 18px;border:1px solid #d8e4da;border-radius:16px;background:#fffefa}
+#today>div:first-child small{color:#1d6456;font-weight:bold}
+.dayRows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));gap:12px;margin-top:10px}
+.dayRows>div{display:flex;align-items:center;gap:10px;background:#f2f6ef;border-radius:10px;padding:8px 14px}
+.dayRows input{width:18px;height:18px;accent-color:#146352;flex:none}
+.dayRows button{display:grid;min-width:0;text-align:left;background:transparent;color:#174c42;padding:4px;gap:3px}
+.dayRows button>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dayRows input:checked+button strong{text-decoration:line-through;color:#60766c}
+dialog.scratch{width:min(94vw,680px);max-width:100%;height:100dvh;max-height:100dvh;margin:0 0 0 auto;border-radius:16px 0 0 16px;background:#fbfaf4;padding:14px;display:flex;flex-direction:column;gap:8px;overflow:auto}
+.scratch::backdrop{background:#10262138}
+.padTop,.penTools{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.padTop{justify-content:space-between}
+.padTop input,.padTop select:first-child{flex:1;min-width:100px}
+.scratch button,.scratch select,.scratch input,.labPad,.objectCard button,.quest button{padding:8px 10px;font-size:14px;border-radius:8px;background:white;border:1px solid #d5e0d8;color:#146352;width:auto}
+.scratch button[aria-pressed=true],.padTop input~button:last-child,.quest button:first-of-type{background:#146352;color:white}
+.scratch canvas,.padNote img{width:100%;max-width:100%;background:white;align-self:center;border:1px solid #dae4dc}
+.scratch canvas{touch-action:none;cursor:crosshair;width:min(100%,max(280px,calc((100dvh - 224px)*.909)));height:auto;flex:none}
+[data-grid]{--lines:linear-gradient(#dae6e6 1px,transparent 1px),linear-gradient(90deg,#dae6e6 1px,transparent 1px)}
+[data-grid="方格"]:is(canvas,img){background-image:var(--lines);background-size:5% 4.54545%}
+[data-grid="坐标"]:is(canvas,img){background-image:linear-gradient(transparent 49.8%,#567b85 50%,transparent 50.2%),linear-gradient(90deg,transparent 49.8%,#567b85 50%,transparent 50.2%),var(--lines);background-size:100% 100%,100% 100%,5% 4.54545%,5% 4.54545%}
+.play .objectCard,.inquiry .quest{padding:12px;background:#fff8e8;margin:10px 0;border-radius:10px}
+.quest summary,.objectCard summary,.padNote summary{cursor:pointer;font-weight:bold}
+.quest strong,.labPad{display:block;margin:8px 0}
+.quest button:disabled{opacity:.55}
+.fractionBar{height:32px;display:flex;background:#fff}
+.fractionBar i{flex:1;border-right:1px solid #bad3c9}
+.fractionBar .filled{background:#288477}
+.objectCard input{width:100%}
+.objectCard svg{max-width:100%}
+.padNote{padding:10px 0}

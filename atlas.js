@@ -1,7 +1,10 @@
-import {bookLab} from './booklab.js?v=4'
+import {today} from './practice.js'
+import {listPads} from './pad.js'
+export function padNotes(host){listPads(host,books,data,save)}
+import {bookLab} from './booklab.js?practice=1'
 import {directory,records} from './review.js'
 import {backupPanel} from './backup.js'
-import {paths} from './pathways.js?workspace=1'
+import {paths} from './pathways.js?practice=1'
 import {library} from './library.js?next=1'
 import {mountShot,isPdf} from './shot.js?next=1'
 import {read,store,indexBook,temporary} from './shelf.js?next=1'
@@ -90,6 +93,7 @@ export function renderDesk(){
  if(!api)return
  $('#backup').onclick=()=>backupPanel(books,data,api.notes)
  try{const last=Number(localStorage.getItem('zhiye:lastBackup'));$('#backup').textContent=books.length&&Date.now()-last>14*86400000?'建议备份':'备份与恢复'}catch{}
+ today($('#today'),books,data,(b,p,n)=>open(b,p,n).catch(e=>api.message(reason(e))),launchLab,save)
  records(books,data,api.notes,save,(b,n)=>open(b,n.p,n).catch(e=>api.message(reason(e))))
  paths(books,data,save,(b,n)=>open(b,n.p,n).catch(e=>api.message(reason(e))),()=>launchLab())
  library(books,data,api.parse,async b=>{

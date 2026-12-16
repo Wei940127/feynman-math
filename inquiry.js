@@ -1,3 +1,4 @@
+import {challenge} from './practice.js'
 import {labs,experiment} from './labs.js?workspace=1'
 
 function add(parent,tag,txt='',cls=''){
@@ -64,6 +65,7 @@ export function inquiry(host,{name,page,source='',lab,notes={},save=()=>{},gener
    field(station,'这一次改变的条件',rec.condition,v=>patch({condition:v}))
    field(station,'观察或计算的结果',rec.answer,v=>patch({answer:v}))
   }
+  if(tool)challenge(body,tool[0],rec,save)
   if(plan||!tool)add(body,'small',task.observe)
   const actions=add(body,'div','','recordButtons'),timeline=add(body,'div','','sampleLog')
   const status=add(body,'small');status.setAttribute('role','status')

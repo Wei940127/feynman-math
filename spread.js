@@ -1,6 +1,8 @@
+import {pad} from './pad.js'
+import {objectCard} from './practice.js'
 import {desk} from './desk.js?v=4'
 import {selectArea,formulaLab} from './selection.js?next=1'
-import {workshop} from './workshop.js?next=1'
+import {workshop} from './workshop.js?practice=1'
 const $=id=>document.getElementById(id)
 function make(parent,tag,text='',cls='',action){
  const el=document.createElement(tag)
@@ -48,6 +50,8 @@ export function spread(book,p,layout,page,message,str){
  make(top,'small','课本 · 第 '+p+' 页')
  const search=make(top,'input');search.placeholder='在全书中找知识点';search.type='search';search.setAttribute('aria-label',search.placeholder)
  const filters=make(top,'div','','filters'),body=make(rail,'div','','terms')
+ $('scratch').disabled=false
+ $('scratch').onclick=()=>pad(memo,p,d.save)
  $('pageLab').disabled=false
  $('pageLab').onclick=()=>d.launch(p,selected?.n,selected?.cut)
  const find=c=>all.find(n=>n.k===c.k)
@@ -99,6 +103,8 @@ export function spread(book,p,layout,page,message,str){
     c.getContext('2d').drawImage(src,-left*src.width,-up*src.height)
    }
    if(cut&&layout){
+    make(card,'button','放入草稿纸','clipPad',()=>pad(memo,p,d.save,card.querySelector('canvas'),cut.name,JSON.stringify(cut.box)))
+    objectCard(card,cut,d.save)
     const hints=make(card,'details','','hintBox')
     make(hints,'summary','例题提示 · 一次看一步')
     const text=cut.text||cut.name
@@ -131,7 +137,7 @@ export function spread(book,p,layout,page,message,str){
     make(card,'button','进入自由实验室 ↗','toLab',()=>d.launch(p,n,cut))
     const chosenText=cut?(cut.text||cut.name):str
     workshop(card,n,d,p,chosenText,cut?formulaLab(cut.text,cut.name):null)
-    if(cut&&/^y\s*[=＝]/i.test(chosenText.trim()))card.querySelector('.mathTool').open=true
+
     if(cut&&d.askCut===cut){
      delete d.askCut
      card.querySelector('.workTabs button:nth-child(2)').click()
@@ -202,7 +208,7 @@ export function spread(book,p,layout,page,message,str){
    if(intent==='hint')d.hintCut=memo.clips[0]
    if(intent==='ask')d.askCut=memo.clips[0]
    await d.save()
-   if(d.memo.page===p){d.mode='摘录';d.pending={n,cut:memo.clips[0]};spread(book,p,layout,page,message,str);if(intent==='lab')d.launch(p,n,memo.clips[0])}
+   if(d.memo.page===p){d.mode='摘录';d.pending={n,cut:memo.clips[0]};spread(book,p,layout,page,message,str);if(intent==='pad')body.querySelector('.clipPad')?.click();if(intent==='lab')d.launch(p,n,memo.clips[0])}
   }catch{message('摘录未保存，请检查浏览器存储空间。')}
  }
  desk(book,p,page,layout,mode,c=>choose(find(c),c))

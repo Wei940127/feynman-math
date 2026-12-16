@@ -52,3 +52,15 @@ for(const center of [[220,146],[205,146],[235,146]]){
   opposite.forEach((v,i)=>assert.ok(Math.abs((v+point[i])/2-center[i])<1e-8))
  }
 }
+
+import {tasks,parseObject} from '../practice.js'
+assert.deepEqual(parseObject('x²+5x+6'),{poly:[1,5,6]})
+assert.deepEqual(parseObject('2x+3=7'),{eq:[2,4]})
+assert.deepEqual(parseObject('3/4'),{fraction:[3,4]})
+assert.equal(parseObject('5/0'),undefined)
+assert.equal(parseObject('x^3'),undefined)
+assert.ok(tasks['一次函数'][1][1]([2,1]))
+assert.ok(!tasks['一次函数'][1][1]([1,2]))
+for(const v of [[1,1],[2,0],[3,-1]])assert.ok(tasks['一次函数'][2][1](v))
+assert.ok(!tasks['四边形'][1][1]([4,5,1],[[5,4,0]]))
+assert.ok(tasks['四边形'][1][1]([5,4,1],[[5,4,0]]))

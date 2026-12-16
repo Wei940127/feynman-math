@@ -1,7 +1,7 @@
 import {unmountDesk} from './desk.js?v=4'
-import './help.js?workspace=1'
-import {spread} from './spread.js?workspace=1'
-import {setup,upload,hideAtlas,renderDesk} from './atlas.js?workspace=1'
+import './help.js?practice=1'
+import {spread} from './spread.js?practice=1'
+import {setup,upload,hideAtlas,renderDesk,padNotes} from './atlas.js?practice=1'
 const $=s=>document.querySelector(s), el=(tag,str,parent)=>{const n=document.createElement(tag);n.textContent=str;parent.append(n);return n}
 const paths={note:'M5 3H20V21H5ZM9 3V21M12 9H17M12 13H16',upload:'M12 16V3M6 9L12 3L18 9M3 15V20Q3 21 5 21H19Q21 21 21 20V15',lock:'M5 10H19V21H5ZM8 10V7A4 4 0 0 1 16 7V10M12 14V17'}
 for(const i of document.querySelectorAll('i')){
@@ -63,7 +63,7 @@ $('#forward').onclick=()=>{
 }
 async function page(n){
  if(!Number.isInteger(n)||n<1||n>book.count){$('#page').value=num;return}
- $('#pageLab').disabled=true;unmountDesk();let rev=++revision;record=null;num=n;$('#page').value=n;$('#prev').disabled=n===1;$('#next').disabled=n===book.count
+ $('#scratch').disabled=true;$('#pageLab').disabled=true;unmountDesk();let rev=++revision;record=null;num=n;$('#page').value=n;$('#prev').disabled=n===1;$('#next').disabled=n===book.count
  $('#paper').hidden=false;$('#closed').hidden=true;$('.coach').inert=true;$('.coach').style.opacity=.35
  const canvas=$('#sheet canvas'),article=$('#paper article')
  canvas.hidden=true;article.hidden=false;article.textContent='正在读取…';$('#zoom').hidden=!book.pdf
@@ -152,13 +152,14 @@ function showNote(r){
  r.answers.forEach((a,i)=>el('pre',steps[i]+'\n'+(a||'尚未填写'),content))
 }
 $('#notes').onclick=()=>{
- modal('学习笔记')
+ modal('学习笔记');padNotes(content)
  el('button','有理数 · 查看学习档案',content).onclick=()=>{$('dialog').close();start(book?{page,match:book.match}:null);$('#unit [data-do="archive"]').click()}
  let keys=new Set(memory.keys());try{Object.keys(localStorage).filter(k=>k.startsWith(prefix)).forEach(k=>keys.add(k))}catch{}
  const list=Array.from(keys,read).filter(Boolean).sort((a,b)=>b.time-a.time)
+ if(!list.length&&content.querySelector('.padNote'))return
  if(!list.length)return el('p','还没有笔记。打开教材，写下第一个想法后就会自动保存。',content)
  el('p','重新选择同一份教材即可回到相应页。清理浏览器数据前请导出笔记。',content)
- el('button','导出全部 Markdown ↓',content).onclick=()=>{
+ el('button','导出文字笔记 Markdown ↓',content).onclick=()=>{
  const md=list.map(r=>'## '+r.title+' · 第 '+r.num+' 页\n\n'+r.topic+'\n\n'+r.answers.map((a,j)=>'### '+steps[j]+'\n\n'+a).join('\n\n')).join('\n\n')
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([md],{type:'text/markdown'}));a.download='知页学习笔记.md';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
  }
@@ -175,3 +176,9 @@ function notesSnapshot(){
  return [...keys].map(read).filter(Boolean)
 }
 setup({parse,open:openBook,message,notes:notesSnapshot})
+
+document.addEventListener('keydown',e=>{
+ if(e.altKey&&e.code==='KeyS'&&!$('#reader').hidden&&!document.querySelector('dialog[open]')){
+  e.preventDefault();$('#scratch').click()
+ }
+})

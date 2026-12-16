@@ -8,27 +8,39 @@ export function symmetry(host,r,save,add){
  function show(){
   host.replaceChildren()
   const i=r.step||0
+  const goal=add(host,'div','','symGoal')
+  add(goal,'strong','今天的目标 · 不用量角器，也能找到点 A 绕 O 转半圈后的位置。')
+  add(goal,'small','下面是五种探索方式。任选一项，随时切换，想从头学就从观察开始。')
   const nav=add(host,'div','','symNav')
   stages.forEach((s,j)=>{
    const b=add(nav,'button',(j+1)+' '+s)
    b.setAttribute('aria-pressed',i===j)
-   b.disabled=j>(r.reached||0)
-   b.onclick=()=>{patch({step:j});show()}
+   b.onclick=()=>go(j)
   })
+  function go(j){
+   patch({step:j})
+   show()
+   host.querySelector('.symNav [aria-pressed=true]').focus({preventScroll:true})
+   host.querySelector('.symNav').scrollIntoView({block:'nearest'})
+  }
   add(host,'strong',[
    '找到绿色三角形和中心 O。绕 O 转半圈，A 会落在哪里？',
-   '拖动转角，试着转到半圈。观察橙色的 A′。',
+   '拖动滑块或点角度按钮，看看 A 转到哪里。',
    '沿虚线看三对顶点。它们的连线经过哪里？O 把每条线分成了怎样的两段？',
    '换一个条件再试。移动 O、平移三角形或改变形状，刚才的规律还成立吗？',
    '假如同桌没见过这幅图，你会怎样告诉他如何找到 A′？'
   ][i],'observe')
   const canvas=add(host,'div','','symCanvas')
   const read=add(host,'div','','symRead')
+  const coach=add(host,'div','','symCoach')
+  add(coach,'strong','老师提示')
+  const hint=add(coach,'span')
+  hint.setAttribute('aria-live','polite')
   const controls=add(host,'div','','symControls')
   const foot=add(host,'div','','symFoot')
   const next=add(foot,'button',['试着转一转','查看对应点','换个条件验证','用自己的话讲','保存讲解'][i])
   const msg=add(foot,'small');msg.role='status'
-  function draw(){
+  function draw(changed){
    const a=i===0?0:i===1?r.angle||0:180
    const [x,h,o]=i>=3?[r.x??0,r.h??55,r.o??0]:[0,55,0]
    const center=[220+o,146],pts=[[273+x,132],[355+x,132],[302+x,132-h]]
@@ -39,13 +51,35 @@ export function symmetry(host,r,save,add){
    canvas.innerHTML='<svg viewBox="0 0 440 292" role="img" aria-label="绿色原图绕 O 逆时针旋转 '+a+' 度" text-anchor="middle" font-size="15">'+lines+shape(pts,'#116859','')+(a&&a!==360?shape(copy,'#c64b19','′'):'')+'<circle cx="'+center[0]+'" cy="146" r="4" fill="#153630"/><text x="'+center[0]+'" y="136">O</text></svg>'
    const dist=([u,v])=>(Math.hypot(u-center[0],v-146)/10).toFixed(1)
    read.textContent=i===0?'绿色 · 原图形　 O · 旋转中心':a+'°　'+(a===180?'AO = '+dist(pts[0])+'　OA′ = '+dist(copy[0])+'（约）':a===0||a===360?'两图重合':'绿色 · 原图　橙色 · 旋转后')
-   next.disabled=i===1&&a!==180||i===3&&!x&&!o&&h===55||i===4&&!r.summary?.trim()
+   const tips={
+    0:'还没开始转，两个三角形重合。先试试 90°，看看 A 往哪边走。',
+    90:'逆时针转了四分之一圈。A′ 到 O 的距离变了吗？再转 90° 试试。',
+    180:'正好半圈！沿虚线从 A 走到 A′，途中经过了哪个点？比较上面的两段距离。',
+    270:'已经转了四分之三圈。和 90° 时相比，A′ 在 O 的哪一侧？',
+    360:'转了一整圈，A 又回到原位。点 180° 试试，半圈时 A 会落在哪里？'
+   }
+   const verify={
+    o:'中心移动了。看 AA′ 的中点，它跟着 O 一起移动了吗？',
+    x:'绿色三角形平移了。橙色三角形沿同一方向移动，还是反方向？',
+    h:'你改变了三角形的高。看看 C 和 C′，O 还在它们的正中间吗？'
+   }
+   const text=[
+    '想象一根绳子，一端固定在 O，另一端系着 A。绳子拉直转半圈，长度会变吗？',
+    tips[a]||('现在转了 '+a+'°，'+(a<180?'还差 '+(180-a)+'° 就是半圈。':'已经超过半圈 '+(a-180)+'°。')+'观察 A′ 绕 O 走过的路线。'),
+    '这里固定为 180°。如果只要求 AO 和 OA′ 一样长，90° 时也能做到。半圈还有什么特别之处？',
+    verify[changed]||'这里固定为 180°。一次只动一个滑块，看看 O 是否始终在每对对应点的正中间。',
+    r.summary?.trim()?'按你的讲法试着找 B′。同桌能确定往哪边走、走多远吗？':'先说从 A 朝哪里走，再说经过 O 后还要走多远。'
+   ][i]
+   if(hint.textContent!==text)hint.textContent=text
+   next.disabled=i===4&&!r.summary?.trim()
+   if(i===1)next.textContent=a===180?'找规律 →':'切到 180° 找规律 →'
   }
   function slider(label,key,min,max,value){
    const row=add(controls,'label',label)
    const input=add(row,'input'),out=add(row,'output',String(value))
    Object.assign(input,{type:'range',min,max,value})
-   input.oninput=()=>{out.textContent=input.value;patch({[key]:Number(input.value)});draw()}
+   input.oninput=()=>{out.textContent=input.value;patch({[key]:Number(input.value)});draw(key)
+    if(i===3&&(r.x||r.o||(r.h??55)!==55))recordTrial()}
    return input
   }
   if(i===1){
@@ -72,10 +106,12 @@ export function symmetry(host,r,save,add){
    }
   }
   draw()
+  function recordTrial(){
+   patch({samples:['转角 180° · 中心偏移 0 · 图形偏移 0 · 高 55','转角 180° · 中心偏移 '+(r.o??0)+' · 图形偏移 '+(r.x??0)+' · 高 '+(r.h??55)]})
+  }
   next.onclick=()=>{
    if(i===4){save();msg.textContent='已保存到本书的实验记录';return}
-   if(i===3)patch({samples:['转角 180° · 中心偏移 0 · 图形偏移 0 · 高 55','转角 180° · 中心偏移 '+(r.o??0)+' · 图形偏移 '+(r.x??0)+' · 高 '+(r.h??55)]})
-   patch({step:i+1,reached:Math.max(i+1,r.reached||0)});show()
+   go(i+1)
   }
  }
  show()

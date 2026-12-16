@@ -68,3 +68,10 @@
 .symControls,.symFoot{margin-top:10px}
 .symFoot small{margin-left:10px}
 .symLab textarea{width:100%;min-height:84px}
+.symGoal{display:grid;gap:3px;margin-bottom:8px}
+.symGoal small{color:#526c63}
+.symLab .symNav button[aria-pressed=false]{background:#eef3f0;color:#234c43}
+.symCoach{display:flex;align-items:baseline;gap:10px;background:#fff4df;border-radius:10px;padding:10px 14px;margin-top:8px;color:#553d23;line-height:1.55;font-size:15px}
+.symCoach strong{flex:none;color:#914112}
+.symNav{scroll-margin-top:70px}
+@media(max-width:540px){.symCoach{display:block}.symCoach strong{display:block}.symNav button{font-size:13px;padding:7px}}

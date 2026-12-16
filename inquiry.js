@@ -84,10 +84,26 @@ export function inquiry(host,{name,page,source='',lab,notes={},save=()=>{},gener
     sample=rec.condition+' → '+rec.answer
    }
    if(sample===rec.samples[0]){status.textContent='两次记录相同，试着改变一个条件。';return}
+   const image=station.querySelector('.plot svg')?.cloneNode(true)
+   const slot=rec.samples.length?1:0
+   if(image){
+    image.setAttribute('width','480')
+    image.setAttribute('height',String(Math.round(480*image.viewBox.baseVal.height/image.viewBox.baseVal.width)))
+    const img=new Image()
+    img.onload=()=>{
+     if(rec.samples[slot]!==sample)return
+     const canvas=document.createElement('canvas')
+     canvas.width=img.naturalWidth;canvas.height=img.naturalHeight
+     canvas.getContext('2d').drawImage(img,0,0)
+     const pictures=[...(rec.pictures||[])];pictures[slot]=canvas.toDataURL('image/webp',.82)
+     patch({pictures})
+    }
+    img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(image))
+   }
    patch({samples:rec.samples.length?[rec.samples[0],sample]:[sample],verdict:''})
    draw()
   })
-  const clear=action(actions,'重新记录',()=>{patch({samples:[],verdict:''});draw()})
+  const clear=action(actions,'重新记录',()=>{patch({samples:[],pictures:[],verdict:''});draw()})
   add(finish,'strong','两次观察支持你的猜想吗？')
   const options=add(finish,'div')
   for(const verdict of ['支持','不支持','还需验证'])action(options,verdict,()=>{patch({verdict});draw()})

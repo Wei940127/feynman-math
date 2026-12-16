@@ -1,4 +1,4 @@
-import {inquiry} from './inquiry.js'
+import {inquiry} from './inquiry.js?next=1'
 import {matchLab} from './labs.js?explore=1'
 function add(parent,tag,text,run){
  const e=document.createElement(tag);e.textContent=text;parent.append(e);if(run)e.onclick=run;return e

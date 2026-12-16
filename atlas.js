@@ -1,12 +1,14 @@
-import {paths} from './pathways.js'
-import {library} from './library.js?explore=1'
-import {mountShot,isPdf} from './shot.js?explore=1'
-import {read,store,indexBook,temporary} from './shelf.js?explore=1'
+import {directory,records} from './review.js'
+import {backupPanel} from './backup.js'
+import {paths} from './pathways.js?next=1'
+import {library} from './library.js?next=1'
+import {mountShot,isPdf} from './shot.js?next=1'
+import {read,store,indexBook,temporary} from './shelf.js?next=1'
 import {knownEdition} from './lu7.js'
 import {links,termKey} from './extract.js?explore=1'
 import {lessons} from './unit.js'
-import {start,leave,lessonProgress} from './course.js?visual=4'
-import {study} from './study.js?explore=1'
+import {start,leave,lessonProgress} from './course.js?next=1'
+import {study} from './study.js?next=1'
 import {available,suggest} from './enrich.js'
 const $=s=>document.querySelector(s),root=document.createElement('main')
 root.id='atlas';root.hidden=true;document.body.append(root)
@@ -80,6 +82,9 @@ export async function setup(actions){
 }
 export function renderDesk(){
  if(!api)return
+ $('#backup').onclick=()=>backupPanel(books,data,api.notes)
+ try{const last=Number(localStorage.getItem('zhiye:lastBackup'));$('#backup').textContent=books.length&&Date.now()-last>14*86400000?'建议备份':'备份与恢复'}catch{}
+ records(books,data,api.notes,save,(b,n)=>open(b,n.p,n).catch(e=>api.message(reason(e))))
  paths(books,data,save,(b,n)=>open(b,n.p,n).catch(e=>api.message(reason(e))))
  library(books,data,api.parse,async b=>{
   try{await open(b)}catch(e){api.message(reason(e))}
@@ -123,7 +128,7 @@ function show(){
  clear();build()
  if(!books.some(b=>b.id===filter))filter=''
  const b=books.find(x=>x.id===filter)
- root.innerHTML=`<div class="atbar"><div><div class="kicker">知页　/　个人学习空间</div><h1>我的知识地图</h1></div><div>${btn('有理数课程','unit')}${btn('＋ 添加教材','add','primary')}</div></div>
+ root.innerHTML=`<div class="atbar"><div><div class="kicker">知页　/　个人学习空间</div><h1>我的知识地图</h1></div><div>${btn('分层地图','directory')}${btn('有理数课程','unit')}${btn('＋ 添加教材','add','primary')}</div></div>
  <div class="stats">${[['教材',books.length],['知识点',nodes.length],['知识联系',edges.length],['跨书节点',nodes.filter(n=>new Set(n.refs.map(r=>r.b.id)).size>1).length],['迁移通过',nodes.filter(n=>status(n)===3).length]].map(([label,v])=>'<span><b>'+v+'</b> '+label+'</span>').join('')}</div>
  ${temporary?'<p class="notice">当前为临时阅读模式。浏览器限制了本地存储或空间不足，本次新增教材和地图修改在刷新后会丢失。</p>':''}
  ${toast?'<p class="notice">'+toast+'</p>':''}
@@ -308,6 +313,7 @@ async function learn(n,r){
 async function handle(e){
  const button=e.target.closest('[data-a]');if(!button)return
  const [act,id]=button.dataset.a.split(':'),idx=+id
+ if(act==='directory')return directory(nodes,phases,status,target=>{filter='';mode='all';q='';chosen=target;view='graph';show()})
  if(act==='cancel'){stop=true;return}
  const b=books.find(t=>t.id===filter),n=chosen,r=n?.refs[selectedSrc]
  if(act==='tasks'){includeTasks=!includeTasks;show()}

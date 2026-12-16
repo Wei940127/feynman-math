@@ -1,6 +1,8 @@
-import {schedule,diagnoseTrial} from './pathways.js'
+import {geometry} from './geometry.js'
+import {guide} from './guided.js'
+import {schedule,diagnoseTrial} from './pathways.js?next=1'
 import {teacherURL,cloudQuestion} from './teacher.js'
-import {inquiry} from './inquiry.js'
+import {inquiry} from './inquiry.js?next=1'
 import {matchLab} from './labs.js?explore=1'
 import {lessons} from './unit.js'
 import {localAnswer} from './tutor.js'
@@ -204,4 +206,7 @@ export function workshop(card,n,d,p,str,custom){
   reset()
  }else el(tell,'small','暂无自动验证题。请对照原文修订讲解，再进入八步学习完成自查。')
  views[0][1].hidden=false;views[0][0].classList.add('on')
+ const session=(d.memo.journeys??={})[JSON.stringify([key,p])]??={}
+ guide(root,lab,n.name,str,session,d.save,views)
+ if(card.querySelector('canvas')||/三角|圆|形|角|直线|平行|垂直/.test(n.name))geometry(root,session,d.save,card.querySelector('canvas'))
 }

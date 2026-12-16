@@ -1,7 +1,7 @@
-import {inquiry} from './inquiry.js'
+import {inquiry} from './inquiry.js?next=1'
 import {matchLab} from './labs.js?explore=1'
-import {diagnose} from './workshop.js?explore=1'
-import {mountShot,isPdf} from './shot.js?explore=1'
+import {diagnose} from './workshop.js?next=1'
+import {mountShot,isPdf} from './shot.js?next=1'
 const stages=['为什么学','起点诊断','动手探索','读懂原文','换个角度','分层练习','合书讲解','迁移自查']
 const esc=t=>String(t??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 export function study(root,n,r,edges,state,save,back,open,parse){

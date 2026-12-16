@@ -22,8 +22,9 @@ export async function read(store,key){
  for(const [id,v] of overlay[store])v===undefined?all.delete(id):all.set(id,v)
  return [...all.values()]
 }
-export async function store(entries){
+export async function store(entries,strict=false){
  const conn=await db
+ if(strict&&(!conn||temporary))throw Error('不可持久化')
  if(conn&&!temporary)try{
  await new Promise((resolve,reject)=>{
   const tx=conn.transaction([...new Set(entries.map(x=>x[0]))],'readwrite')
@@ -38,7 +39,7 @@ export async function store(entries){
   }catch(e){tx.abort();reject(e)}
  })
  return
- }catch(e){console.warn('本地写入失败，改用临时模式',e);temporary=true}
+ }catch(e){if(strict)throw e;console.warn('本地写入失败，改用临时模式',e);temporary=true}
  for(const [table,key,val] of entries)overlay[table].set(key,val)
 }
 async function worker(){

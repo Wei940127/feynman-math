@@ -1,0 +1,43 @@
+#backup{margin-right:10px;border:1px solid #bccfc4;color:#15594a}
+.vault select,.vault small,.vault label,.vault button{margin:8px 4px}
+.vault select{max-width:95%;padding:8px;font:inherit}
+.vault small,.vault label{display:block}
+.vault input[type=checkbox]{width:auto}
+.journey{display:flex;background:#fff;padding:3px;border-radius:10px;gap:4px;margin-bottom:10px}
+.journey button{flex:1;padding:7px}
+.journey [aria-pressed=true]{background:#176453;color:white}
+.trail{padding:14px;background:#fff7e5;border-radius:12px}
+.trail div{display:flex;justify-content:space-between}
+.trail p{margin:6px 0;color:#28463c;font-weight:bold}
+.mathTool{margin:12px 0;padding:10px;background:white;border-radius:10px}
+.mathTool summary{font-weight:bold;font-size:14px}
+.mathTool .equation{font-size:20px;margin:10px 0}
+.mathTool .equation button{font-size:20px;font-style:italic;font-family:Georgia;background:#e5f3ee;color:#076352}
+.mathTool svg{display:block;width:100%;font-size:11px;fill:#214f44}
+.mathTool label{display:flex;gap:12px;align-items:center}
+.mathTool input[type=range]{min-width:0;accent-color:#116451}
+.mathTool output{width:48px}
+.mathTool p{white-space:pre-line}
+@media(max-width:540px){#backup{font-size:12px;margin-right:5px;padding:6px}#home .libHead h1{font-size:21px}}
+.shapeTool svg{touch-action:none;cursor:grab;background:#f1f7f4;border-radius:12px}
+.shapeTool select{margin:8px 0;padding:7px}
+.shapeTool strong{font-size:13px}
+#journal{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+#journal button{background:#e6efe8;font-size:14px}
+.myPages{padding:16px 3%;background:white}
+.myPages h1{font-size:28px}
+.myPages h3{border-bottom:1px solid #d8e3d6;padding:12px 0}
+.myPages canvas{width:min(100%,330px);border:1px dashed #cad6cd}
+.tree details details{margin-left:18px}
+.tree button{margin:4px}
+@media print{
+ body:has(.myPages)>*:not(.portfolio){display:none!important}
+ body .portfolio:has(.myPages){position:static!important;width:100%!important;max-height:none!important;height:auto!important;overflow:visible!important;border:0;padding:0}
+ .portfolio:has(.myPages)>:not(.myPages){display:none}
+ .portfolio::backdrop{background:white}
+ .myPages h2,.myPages h3{break-after:avoid}
+}
+
+.myPages img{width:min(48%,350px);break-inside:avoid}
+.myPages details button{display:block;text-align:left}
+.shapeTool svg{max-height:380px}

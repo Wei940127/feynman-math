@@ -1,4 +1,4 @@
-import {read} from './shelf.js?explore=1'
+import {read} from './shelf.js?next=1'
 const $=id=>document.getElementById(id)
 const covers=new Map()
 let observer,queue=Promise.resolve()

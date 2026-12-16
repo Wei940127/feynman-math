@@ -26,3 +26,10 @@ try{
  assert.equal((await send(env.CLASS_CODE)).status,429)
 }finally{globalThis.fetch=fetch}
 console.log('Review schedule, formula parsing and simulated relay checks passed')
+
+import {coefficients,polynomial} from '../formula.js'
+assert.deepEqual(coefficients('y = 2x² − 4x + 1'),[2,-4,1])
+assert.deepEqual(coefficients('y=-x+3'),[0,-1,3])
+assert.equal(coefficients('y=sin(x)'),undefined)
+assert.deepEqual(polynomial(2,-4,1,1),{y:-1,h:1,k:-1,delta:8})
+assert.equal(polynomial(0,0,5,2).root,null)

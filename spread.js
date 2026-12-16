@@ -1,6 +1,6 @@
 import {desk} from './desk.js'
-import {selectArea,formulaLab} from './selection.js'
-import {workshop} from './workshop.js?bench=1'
+import {selectArea,formulaLab} from './selection.js?next=1'
+import {workshop} from './workshop.js?next=1'
 const $=id=>document.getElementById(id)
 function make(parent,tag,text='',cls='',action){
  const el=document.createElement(tag)
@@ -110,6 +110,7 @@ export function spread(book,p,layout,page,message,str){
     for(const i of [...new Set([p,...n.pages])].slice(0,12))make(pages,'button','P'+i,i===p?'sel':'',()=>{if(i!==p){d.pending={n};page(i)}})
     const chosenText=cut?(cut.text||cut.name):str
     workshop(card,n,d,p,chosenText,cut?formulaLab(cut.text,cut.name):null)
+    if(cut&&/^y\s*[=＝]/i.test(chosenText.trim()))card.querySelector('.mathTool').open=true
     if(cut&&d.askCut===cut){
      delete d.askCut
      card.querySelector('.workTabs button:nth-child(2)').click()

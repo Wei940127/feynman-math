@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {analyze} from '../extract.js'
 import {labs,matchLab} from '../labs.js'
-import {diagnose} from '../workshop.js?explore=1'
+import {diagnose} from '../workshop.js?next=1'
 const sample=['前言\n绝对值','第一章\n数与运算\n1 绝对值\n数轴上的点到原点的距离叫做绝对值。','2 相反数\n3 判断正误：']
 const index=analyze(sample,'one')
 assert.equal(index.nodes.find(n=>n.name==='绝对值').p,2)

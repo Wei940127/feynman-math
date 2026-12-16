@@ -197,3 +197,5 @@ root.onclick=e=>{
 export function start(src=null,index=-1){source=src;if(index>=0)lesson(index);else map()}
 export function lessonProgress(j){const v=state.items[j];return v?.verified?3:v?.explained?2:v?.started?1:0}
 export function leave(){serial++;root.hidden=true;source=null}
+
+export function unitSnapshot(){return structuredClone(state)}

@@ -1,5 +1,8 @@
+import {coefficients} from './formula.js'
 import {matchLab} from './labs.js?explore=1'
 export function formulaLab(value='',title=''){
+ const poly=coefficients(value)
+ if(poly&&poly[0]&&poly[1])return matchLab('二次函数')
  const s=value.replace(/\s/g,'').replaceAll('−','-').replaceAll('＝','=').replaceAll('²','^2')
  const f=s.match(/^y=([+-]?\d*)x(\^2)?([+-]\d+)?$/i)
  if(!f)return matchLab(title)||matchLab(value.slice(0,70))

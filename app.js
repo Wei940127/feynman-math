@@ -1,6 +1,7 @@
-import './help.js?explore=1'
-import {spread} from './spread.js?explore=1'
-import {setup,upload,hideAtlas,renderDesk} from './atlas.js?explore=1'
+import {unmountDesk} from './desk.js'
+import './help.js?bench=1'
+import {spread} from './spread.js?bench=1'
+import {setup,upload,hideAtlas,renderDesk} from './atlas.js?bench=1'
 const $=s=>document.querySelector(s), el=(tag,str,parent)=>{const n=document.createElement(tag);n.textContent=str;parent.append(n);return n}
 const paths={note:'M5 3H20V21H5ZM9 3V21M12 9H17M12 13H16',upload:'M12 16V3M6 9L12 3L18 9M3 15V20Q3 21 5 21H19Q21 21 21 20V15',lock:'M5 10H19V21H5ZM8 10V7A4 4 0 0 1 16 7V10M12 14V17'}
 for(const i of document.querySelectorAll('i')){
@@ -62,7 +63,7 @@ $('#forward').onclick=()=>{
 }
 async function page(n){
  if(!Number.isInteger(n)||n<1||n>book.count){$('#page').value=num;return}
- let rev=++revision;record=null;num=n;$('#page').value=n;$('#prev').disabled=n===1;$('#next').disabled=n===book.count
+ unmountDesk();let rev=++revision;record=null;num=n;$('#page').value=n;$('#prev').disabled=n===1;$('#next').disabled=n===book.count
  $('#paper').hidden=false;$('#closed').hidden=true;$('.coach').inert=true;$('.coach').style.opacity=.35
  const canvas=$('#sheet canvas'),article=$('#paper article')
  canvas.hidden=true;article.hidden=false;article.textContent='正在读取…';$('#zoom').hidden=!book.pdf
@@ -105,7 +106,7 @@ $('#outline').onclick=()=>$('#atlasLink').click()
 $('#prev').onclick=()=>page(num-1);$('#next').onclick=()=>page(num+1)
 $('#page').onchange=e=>page(Number(e.target.value))
 $('#zoom').onclick=e=>e.currentTarget.textContent=$('#sheet').classList.toggle('large')?'还原':'放大'
-$('#back').onclick=$('#desk').onclick=$('#logo').onclick=()=>{hideAtlas();leave();revision++;book?.pdf?.destroy();book=null;record=null;$('#reader').hidden=true;$('#home').hidden=false;renderDesk();window.scrollTo(0,0)}
+$('#back').onclick=$('#desk').onclick=$('#logo').onclick=()=>{hideAtlas();leave();unmountDesk();revision++;book?.pdf?.destroy();book=null;record=null;$('#reader').hidden=true;$('#home').hidden=false;renderDesk();window.scrollTo(0,0)}
 async function parse(f,priorId){
  if(!/\.(pdf|txt|md|markdown)$/i.test(f.name))throw Error('格式')
  if(!f.size)throw Error('空教材')

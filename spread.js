@@ -1,4 +1,6 @@
-import {workshop} from './workshop.js?explore=1'
+import {desk} from './desk.js'
+import {selectArea,formulaLab} from './selection.js'
+import {workshop} from './workshop.js?bench=1'
 const $=id=>document.getElementById(id)
 function make(parent,tag,text='',cls='',action){
  const el=document.createElement(tag)
@@ -49,7 +51,7 @@ export function spread(book,p,layout,page,message,str){
  function choose(n,cut){
   const dest=cut?.p||(here.includes(n)?p:n.p)
   if(dest!==p){d.pending={n,cut};page(dest);return}
-  selected={n,cut};tab(false);draw();body.scrollTop=0
+  d.reveal?.();selected={n,cut};tab(false);draw();body.scrollTop=0
   const active=ink.querySelector('.cut.picked')||ink.querySelector('.picked')
   if(active){
    const a=active.getBoundingClientRect(),r=$('paper').getBoundingClientRect()
@@ -72,7 +74,11 @@ export function spread(book,p,layout,page,message,str){
   for(const [item,boxes] of matches)for(const box of boxes){
    mark(box,item===n&&!selected.cut?'picked':'termHit',()=>choose(item)).title=item.name
   }
-  for(const cut of cuts)mark(cut.box,cut===selected?.cut?'cut picked':'cut',()=>choose(find(cut),cut)).title=cut.name
+  for(const cut of cuts){
+   const target=mark(cut.box,cut===selected?.cut?'cut picked':'cut',()=>choose(find(cut),cut))
+   target.title=cut.name
+   if(cut.color&&cut!==selected?.cut)target.style.background=cut.color+'66'
+  }
   if(selected){
    const cut=selected.cut,card=make(body,'div','','play')
    make(card,'button','×','dismiss',()=>{selected=null;draw()}).ariaLabel='收起卡片'
@@ -102,7 +108,13 @@ export function spread(book,p,layout,page,message,str){
    if(n){
     const pages=make(card,'div','','pills');pages.hidden=n.pages.length<2
     for(const i of [...new Set([p,...n.pages])].slice(0,12))make(pages,'button','P'+i,i===p?'sel':'',()=>{if(i!==p){d.pending={n};page(i)}})
-    workshop(card,n,d,p,str)
+    const chosenText=cut?(cut.text||cut.name):str
+    workshop(card,n,d,p,chosenText,cut?formulaLab(cut.text,cut.name):null)
+    if(cut&&d.askCut===cut){
+     delete d.askCut
+     card.querySelector('.workTabs button:nth-child(2)').click()
+     card.querySelector('.conversation + div + textarea').value='请帮我理解这段摘录，先给一个提示。'
+    }
     make(card,'button','探索这个知识点 →','primary',()=>d.learn(n))
     make(card,'button','写下想法','',()=>{tab(true);$('answer').focus()})
    }
@@ -159,15 +171,18 @@ export function spread(book,p,layout,page,message,str){
   if(!drag||!e.isPrimary)return
   const box=drag.box;toggle(false)
   if(!box||box[2]<.01||box[3]<.005)return message('请拖出一个大一点的框。')
-  const name=prompt('给这段原文起个知识点名称',selected?.n?.name||'')?.trim()
-  if(!name)return
+  const result=await selectArea(layout,box,sheet,selected?.n?.name,here)
+  if(!result)return
+  const {name,text,intent}=result
   try{
    const n=await d.add(name,p)
-   memo.clips.unshift({p,name,k:n.k,box});await d.save()
+   memo.clips.unshift({p,name,k:n.k,box,text,color:$('inkColor').value})
+   if(intent==='ask')d.askCut=memo.clips[0]
+   await d.save()
    if(d.memo.page===p){d.mode='摘录';d.pending={n,cut:memo.clips[0]};spread(book,p,layout,page,message,str)}
   }catch{message('摘录未保存，请检查浏览器存储空间。')}
  }
- draw()
+ desk(book,p,page,layout,mode,c=>choose(find(c),c))
  if(selected)choose(selected.n,selected.cut)
- else if(mode==='本页'&&!here.length&&all.length){mode='全书';draw()}
+ else {if(mode==='本页'&&!here.length&&all.length)mode='全书';draw()}
 }

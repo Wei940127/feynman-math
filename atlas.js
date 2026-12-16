@@ -1,3 +1,4 @@
+import {paths} from './pathways.js'
 import {library} from './library.js?explore=1'
 import {mountShot,isPdf} from './shot.js?explore=1'
 import {read,store,indexBook,temporary} from './shelf.js?explore=1'
@@ -21,7 +22,7 @@ function evidence(n){
  return n.refs.map(r=>data.practice?.[r.k]).filter(Boolean).sort((a,b)=>b.time-a.time)[0]
 }
 function proof(ev){
- return ev?'<div class="proof">'+esc(ev.feedback||'已开始探索')+'<br><small>验证题 '+(ev.correct||0)+' / '+(ev.attempts||0)+' 次答对 · '+esc(new Date(ev.time).toLocaleDateString())+'</small>'+(ev.trials?.length?'<details><summary>最近验证记录</summary>'+ev.trials.slice(-5).reverse().map(t=>'<p>'+esc(t.task)+'<br>我的回答 '+esc(t.response)+(t.ok?' ✓':' · 待订正')+'</p>').join('')+'</details>':'')+'</div>':''
+ return ev?'<div class="proof">'+esc([ev.feedback||'已开始探索',ev.cause,ev.advice].filter(Boolean).join(' · '))+'<br><small>验证题 '+(ev.correct||0)+' / '+(ev.attempts||0)+' 次答对 · '+esc(new Date(ev.time).toLocaleDateString())+'</small>'+(ev.trials?.length?'<details><summary>最近验证记录</summary>'+ev.trials.slice(-5).reverse().map(t=>'<p>'+esc(t.task)+'<br>我的回答 '+esc(t.response)+(t.ok?' ✓':' · 待订正')+'</p>').join('')+'</details>':'')+'</div>':''
 }
 function status(n){
  const l=lessonProgress(courseIndex(n))
@@ -79,6 +80,7 @@ export async function setup(actions){
 }
 export function renderDesk(){
  if(!api)return
+ paths(books,data,save,(b,n)=>open(b,n.p,n).catch(e=>api.message(reason(e))))
  library(books,data,api.parse,async b=>{
   try{await open(b)}catch(e){api.message(reason(e))}
  },temporary)
@@ -267,7 +269,7 @@ function inspect(){
  ${btn('修正此来源的名称','rename')}${btn('隐藏此候选','hide')}`
  if(isPdf(r))mountShot($('#sideShot'),r,api.parse)
 }
-async function open(b,p){
+async function open(b,p,pending){
  const f=await read('sources',b.id)
  if(!f)return api.message('请重新添加原教材。')
  const raw=await api.parse(f,b.id)
@@ -293,6 +295,7 @@ async function open(b,p){
   selectedSrc=chosen.refs.findIndex(r=>r.b===b&&r.k===node.k)
   clear();learn(chosen,chosen.refs[selectedSrc]).catch(e=>api.message(reason(e)))
  }}
+ if(pending)raw.desk.pending={n:pending}
  hideAtlas();api.open(raw,p||memo.page)
 }
 async function learn(n,r){

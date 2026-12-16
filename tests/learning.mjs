@@ -44,3 +44,11 @@ import {candidates} from '../booklab.js'
  assert.equal(candidates([b,a],13,'a').current,a)
  assert.deepEqual(candidates([b,a],10,'b').here,[a])
 }
+
+import {rotate} from '../symmetry.js'
+for(const center of [[220,146],[205,146],[235,146]]){
+ for(const point of [[273,132],[379,132],[302,40]]){
+  const opposite=rotate(point,center,180)
+  opposite.forEach((v,i)=>assert.ok(Math.abs((v+point[i])/2-center[i])<1e-8))
+ }
+}

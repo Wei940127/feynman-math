@@ -112,7 +112,7 @@ export function spread(book,p,layout,page,message,str){
    if(n){
     const pages=make(card,'div','','pills');pages.hidden=n.pages.length<2
     for(const i of [...new Set([p,...n.pages])].slice(0,12))make(pages,'button','P'+i,i===p?'sel':'',()=>{if(i!==p){d.pending={n};page(i)}})
-    make(card,'button','在自由实验室对照 ↗','toLab',()=>d.launch(p,n,cut))
+    make(card,'button','进入自由实验室 ↗','toLab',()=>d.launch(p,n,cut))
     const chosenText=cut?(cut.text||cut.name):str
     workshop(card,n,d,p,chosenText,cut?formulaLab(cut.text,cut.name):null)
     if(cut&&/^y\s*[=＝]/i.test(chosenText.trim()))card.querySelector('.mathTool').open=true

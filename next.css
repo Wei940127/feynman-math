@@ -54,3 +54,17 @@
 .bookLab .workArea select{max-width:100%}
 .bookLab .pair{margin-bottom:12px}
 @media(max-width:720px){.labContext{grid-template-columns:minmax(0,1fr);gap:5px}.bookLab .folioBar{padding:8px 0}.bookLab{padding-inline:12px}.labTrail{font-size:13px}.bookLab .workArea label{white-space:normal}}
+.bookLab .pair.solo{display:block;max-width:740px;margin:0 auto}
+.bookLab .solo .workArea+ .workArea,.bookLab .solo .compareTitle{display:none}
+.bookLab .labCompare,.symNav button,.symControls button{margin:4px 4px 8px 0;background:#e7f1ed;color:#145e51;padding:8px 12px;font-size:14px}
+.symLab{max-width:740px;margin:auto;padding:10px 0 18px}
+.symNav button[aria-pressed=true]{color:white;background:#146352}
+.symLab button:disabled{opacity:.52}
+.symCanvas{background:radial-gradient(#d9e4df .85px,transparent 1px) center/16px 16px #fafcf9;border:1px solid #dae7df;border-radius:14px;margin:10px 0}
+.symCanvas svg{display:block;margin:auto;width:100%;max-height:clamp(205px,32vh,355px)}
+.symRead{text-align:center;color:#12574c;font-weight:bold}
+.symControls label{display:grid;grid-template-columns:6em 1fr 3em;align-items:center;gap:10px}
+.symControls input[type=range]{accent-color:#146352;min-width:0;padding:0}
+.symControls,.symFoot{margin-top:10px}
+.symFoot small{margin-left:10px}
+.symLab textarea{width:100%;min-height:84px}

@@ -41,3 +41,16 @@
 .myPages img{width:min(48%,350px);break-inside:avoid}
 .myPages details button{display:block;text-align:left}
 .shapeTool svg{max-height:380px}
+.bookLab{background:#f8faf6}
+.bookLab .folioBar{background:#f8faf6;z-index:5}
+.labContext{display:grid;grid-template-columns:1.3fr 1fr;gap:16px}
+.labContext label{display:grid;min-width:0;gap:5px;color:#416356;font-size:14px}
+.labContext select{width:100%;min-width:0;border-radius:10px;border:1px solid #c7d8cd;padding:10px;background:white;color:#173f35;font-size:15px;text-overflow:ellipsis}
+.labTrail{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;padding:10px 14px;margin:12px 0;background:#e6f1e9;border-radius:12px;font-weight:bold;font-size:14px;overflow-wrap:anywhere}
+.labTrail button,#reader #pageLab{background:#176452;color:white}
+.labWork>input{margin-top:8px;background:white}
+.labWork .labSuggestion,.play .toLab{background:#fff;color:#126150;border:1px solid #a7c4b2;margin:4px 6px 4px 0;font-size:14px}
+.bookLab .pair .workArea{min-width:0}
+.bookLab .workArea select{max-width:100%}
+.bookLab .pair{margin-bottom:12px}
+@media(max-width:720px){.labContext{grid-template-columns:minmax(0,1fr);gap:5px}.bookLab .folioBar{padding:8px 0}.bookLab{padding-inline:12px}.labTrail{font-size:13px}.bookLab .workArea label{white-space:normal}}

@@ -1,4 +1,3 @@
-import {inquiry} from './inquiry.js?next=1'
 import {matchLab} from './labs.js?explore=1'
 function add(parent,tag,text,run){
  const e=document.createElement(tag);e.textContent=text;parent.append(e);if(run)e.onclick=run;return e
@@ -57,7 +56,7 @@ function openDialog(title){
  document.body.append(dialog);dialog.onclose=()=>dialog.remove();dialog.showModal()
  return dialog
 }
-export function paths(books,data,save,visit){
+export function paths(books,data,save,visit,launch){
  const host=document.getElementById('paths');host.replaceChildren()
  const index=new Map()
  for(const b of books)for(const n of b.nodes)if(!n.hidden){
@@ -91,18 +90,5 @@ export function paths(books,data,save,visit){
    add(detail,'button','回到课本 →',()=>{dialog.close();visit(b,n)})
   }
  })
- add(host,'button','自由实验室 ↗',()=>{
-  const dialog=openDialog('自由实验室')
-  const space=data.sandbox??={left:{},right:{}}
-  const question=add(dialog,'input','');question.placeholder='今天想研究什么？';question.value=space.question||''
-  question.oninput=()=>{space.question=question.value;save()}
-  const pair=add(dialog,'div','');pair.className='pair'
-  for(const key of ['left','right']){
-   const block=add(pair,'div','');block.className='workArea'
-   const notes=space[key],lab=notes.tool==='教材对照实验'?null:matchLab(notes.tool||'一次函数')
-   inquiry(block,{name:'我的问题',lab,notes,save})
-   const select=block.querySelector('select')
-   select.addEventListener('change',()=>{notes.tool=select.value;save()})
-  }
- })
+ add(host,'button','自由实验室 ↗',launch)
 }

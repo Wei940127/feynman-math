@@ -30,6 +30,7 @@ function locate({items,view},word){
 }
 export function spread(book,p,layout,page,message,str){
  const d=book.desk,{memo}=d,ink=$('ink'),sheet=$('sheet'),pen=$('pen'),rail=$('collection'),coach=document.querySelector('.coach')
+ if(memo.page!==p)delete memo.activeConcept
  memo.page=p;d.save()
  const all=d.list().sort((a,b)=>a.p-b.p)
  const here=all.filter(n=>n.p===p||n.pages.includes(p))
@@ -47,6 +48,8 @@ export function spread(book,p,layout,page,message,str){
  make(top,'small','课本 · 第 '+p+' 页')
  const search=make(top,'input');search.placeholder='在全书中找知识点';search.type='search';search.setAttribute('aria-label',search.placeholder)
  const filters=make(top,'div','','filters'),body=make(rail,'div','','terms')
+ $('pageLab').disabled=false
+ $('pageLab').onclick=()=>d.launch(p,selected?.n,selected?.cut)
  const find=c=>all.find(n=>n.k===c.k)
  function choose(n,cut){
   const dest=cut?.p||(here.includes(n)?p:n.p)
@@ -71,6 +74,7 @@ export function spread(book,p,layout,page,message,str){
    make(filters,'button',key+' '+total,mode===key?'sel':'',()=>{search.value='';mode=d.mode=key;selected=null;draw()})
   }
   const n=selected?.n
+  if(n&&memo.activeConcept!==n.k){memo.activeConcept=n.k;d.save()}
   for(const [item,boxes] of matches)for(const box of boxes){
    mark(box,item===n&&!selected.cut?'picked':'termHit',()=>choose(item)).title=item.name
   }
@@ -108,6 +112,7 @@ export function spread(book,p,layout,page,message,str){
    if(n){
     const pages=make(card,'div','','pills');pages.hidden=n.pages.length<2
     for(const i of [...new Set([p,...n.pages])].slice(0,12))make(pages,'button','P'+i,i===p?'sel':'',()=>{if(i!==p){d.pending={n};page(i)}})
+    make(card,'button','在自由实验室对照 ↗','toLab',()=>d.launch(p,n,cut))
     const chosenText=cut?(cut.text||cut.name):str
     workshop(card,n,d,p,chosenText,cut?formulaLab(cut.text,cut.name):null)
     if(cut&&/^y\s*[=＝]/i.test(chosenText.trim()))card.querySelector('.mathTool').open=true

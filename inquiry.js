@@ -30,7 +30,7 @@ function generic(name,source){
  if(/数|式|运算|方程|比例|根/.test(name))change='给同一个式子选两个允许的值，例如 1 和 2。分别代入，检查结果。'
  return {question:'改变一个条件，“'+name+'”的结论还成立吗？',change,observe:'找出两次结果的共同点和差异。哪一个条件不能少？',quote}
 }
-export function inquiry(host,{name,page,source='',lab,notes={},save=()=>{},generate}){
+export function inquiry(host,{name,page,source='',lab,notes={},save=()=>{},generate,prefix='',onTool}){
  host.replaceChildren()
  host.classList.add('inquiry')
  const manual='教材对照实验'
@@ -42,7 +42,9 @@ export function inquiry(host,{name,page,source='',lab,notes={},save=()=>{},gener
  function display(tool,plan=null){
   body.replaceChildren()
   chooser.value=tool?.[0]||manual
-  const id=(plan?'AI '+plan.question+' ':'')+chooser.value
+  if(onTool&&chooser.value!==manual&&chooser.value!==tool?.[0])chooser.value=manual
+  const id=prefix+(plan?'AI '+plan.question+' ':'')+chooser.value
+  if(onTool)onTool(chooser.value)
   const rec=notes[id]??={samples:[]}
   function patch(fields){Object.assign(rec,fields);save()}
   add(body,'small',plan?'AI 设计 · 请对照课本核实':tool?(tool===lab?'随课实验':'自由探索'):'随课对照 · '+name,'kind')

@@ -34,3 +34,13 @@ for(const lab of labs)if(lab[9])assert.ok(Number.isFinite(lab[9](4)[1]))
 assert.equal(matchLab('平行投影的性质')[0],'平行投影')
 assert.equal(matchLab('分段函数')[0],'分段函数')
 console.log('Index, lab, projection and plan checks passed.')
+
+import {candidates} from '../booklab.js'
+{
+ const a={name:'因式分解',k:'a',p:10,pages:[10,13]}
+ const b={name:'一次函数',k:'b',p:13,pages:[13]}
+ assert.equal(candidates([a,b],5,'a').current,undefined)
+ assert.equal(candidates([a,b],13,'b').current,b)
+ assert.equal(candidates([b,a],13,'a').current,a)
+ assert.deepEqual(candidates([b,a],10,'b').here,[a])
+}

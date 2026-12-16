@@ -1,6 +1,7 @@
+import {bookLab} from './booklab.js'
 import {directory,records} from './review.js'
 import {backupPanel} from './backup.js'
-import {paths} from './pathways.js?next=1'
+import {paths} from './pathways.js?booklab=1'
 import {library} from './library.js?next=1'
 import {mountShot,isPdf} from './shot.js?next=1'
 import {read,store,indexBook,temporary} from './shelf.js?next=1'
@@ -80,12 +81,16 @@ export async function setup(actions){
  try{await init();if(!busy&&!$('#home').hidden)renderDesk()}
  catch{api.message('浏览器无法使用本地书架。请允许网站使用本地存储。')}
 }
+function launchLab(start){
+ const visit=(b,n,p)=>open(b,p,n).catch(e=>api.message(reason(e)))
+ bookLab({books,data,save,visit,visible:b=>b.nodes.filter(n=>!n.hidden&&!clutter(n)),refresh:()=>{if(!$('#home').hidden)renderDesk()}},start)
+}
 export function renderDesk(){
  if(!api)return
  $('#backup').onclick=()=>backupPanel(books,data,api.notes)
  try{const last=Number(localStorage.getItem('zhiye:lastBackup'));$('#backup').textContent=books.length&&Date.now()-last>14*86400000?'建议备份':'备份与恢复'}catch{}
  records(books,data,api.notes,save,(b,n)=>open(b,n.p,n).catch(e=>api.message(reason(e))))
- paths(books,data,save,(b,n)=>open(b,n.p,n).catch(e=>api.message(reason(e))))
+ paths(books,data,save,(b,n)=>open(b,n.p,n).catch(e=>api.message(reason(e))),()=>launchLab())
  library(books,data,api.parse,async b=>{
   try{await open(b)}catch(e){api.message(reason(e))}
  },temporary)
@@ -282,7 +287,7 @@ async function open(b,p,pending){
  filter=b.id
  data.lastBook=b.id;const memo=(data.reading??={})[b.id]??={clips:[],page:1}
  memo.opened=Date.now()
- raw.desk={memo,save,outline:b.outline||b.nodes.filter(x=>x.kind?.startsWith('鲁教版')).map(x=>({...x,depth:x.kind.split(' · ')[1]===x.name?0:1})),
+ raw.desk={memo,save,launch:(page,node,cut)=>launchLab({book:b,page,node,cut}),outline:b.outline||b.nodes.filter(x=>x.kind?.startsWith('鲁教版')).map(x=>({...x,depth:x.kind.split(' · ')[1]===x.name?0:1})),
   record:k=>data.practice?.[k],
   log:(k,fields)=>{const map=data.practice??={};map[k]={...map[k],...fields,time:Date.now(),book:b.id};return save()},
   related:k=>links.filter(([a,z,t])=>z===k&&t==='先修').map(([a])=>a),

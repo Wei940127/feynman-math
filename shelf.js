@@ -1,4 +1,4 @@
-import {analyze} from './extract.js?lab=1'
+import {analyze} from './extract.js?explore=1'
 import {editionMap} from './lu7.js'
 const overlay={sources:new Map(),books:new Map(),data:new Map()}
 export let temporary=false

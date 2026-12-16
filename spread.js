@@ -1,4 +1,4 @@
-import {workshop} from './workshop.js'
+import {workshop} from './workshop.js?explore=1'
 const $=id=>document.getElementById(id)
 function make(parent,tag,text='',cls='',action){
  const el=document.createElement(tag)

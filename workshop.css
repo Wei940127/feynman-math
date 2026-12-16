@@ -28,3 +28,27 @@
 .workTabs{position:sticky;top:0;z-index:1}
 #work .workArea{max-width:440px;margin:12px auto;border:1px solid #b5d4c7}
 #work .workArea input[type=range]{flex:1}
+.inquiry .kind{color:#23735e;font-weight:bold;font-size:12px;letter-spacing:.08em}
+.inquiry .observe{display:block;margin:5px 0;font-size:16px;line-height:1.5}
+.inquiry blockquote{margin:8px 0;padding:8px 12px;background:#f3f6ef;border-left:3px solid #b4cdbc}
+.inquiry .sunKey{display:flex;justify-content:space-around;font-size:13px;font-weight:bold;color:#165346;padding-top:6px}
+.sunKey span:first-child{color:#b54c16}
+.inquiry .shadowScene svg{max-height:300px;touch-action:none;cursor:grab;border-radius:14px;background:linear-gradient(#edf7fc,#fffef5);margin:6px 0}
+.inquiry .shadowScene svg:active{cursor:grabbing}
+.inquiry .shadowScene strong{display:block;font-size:14px;padding:6px;background:#e5f3ec;border-radius:8px}
+.inquiry .knobs input[type=range]{padding:0;margin:8px 0;flex:1;height:22px}
+.inquiry .knobs output{min-width:34px;text-align:right;font-variant-numeric:tabular-nums}
+.inquiry .knobs label{font-size:13px}
+.inquiry .presets{display:flex;flex-wrap:wrap;margin:6px 0}
+.inquiry .presets button,.inquiry .recordButtons button{margin:2px;padding:6px 8px}
+.inquiry .recordButtons{border-top:1px solid #d7e4d8;margin:12px 0 6px;padding-top:10px}
+.workArea .inquiry button[aria-pressed=true],.workArea .recordButtons button:first-child{background:#176452;color:white}
+.inquiry .sampleLog p{background:#f5f5e9;padding:9px;border-radius:8px;font-size:13px}
+.inquiry .sampleLog p+p{background:#e6f2ef}
+.inquiry small:empty{display:none}
+.inquiry .station>p{margin:4px 0}
+.inquiry .station .shadowScene+small{text-align:center}
+@media(min-width:1050px){#reader .split:has(.inquiry){grid-template-columns:minmax(0,1fr) clamp(408px,37vw,540px)}}
+@media(max-width:800px){.rail:has(.inquiry){height:88dvh}}
+
+.inquiry .station{scroll-margin-top:50px}

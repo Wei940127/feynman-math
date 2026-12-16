@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {analyze} from '../extract.js'
 import {labs,matchLab} from '../labs.js'
-import {diagnose} from '../workshop.js'
+import {diagnose} from '../workshop.js?explore=1'
 const sample=['前言\n绝对值','第一章\n数与运算\n1 绝对值\n数轴上的点到原点的距离叫做绝对值。','2 相反数\n3 判断正误：']
 const index=analyze(sample,'one')
 assert.equal(index.nodes.find(n=>n.name==='绝对值').p,2)
@@ -10,7 +10,7 @@ assert.equal(index.nodes.find(n=>n.name==='相反数').chapter,'数与运算')
 assert.equal(analyze(sample,'two').nodes.find(n=>n.name==='绝对值').k,'绝对值')
 assert.match(diagnose('去掉负号',matchLab('绝对值')),/距离/)
 assert.match(diagnose('适用于所有三角形',matchLab('勾股定理')),/等边/)
-assert.equal(labs.length,11)
+assert.ok(labs.length>=30)
 for(const lab of labs){
  if(!lab[8])continue
  for(const bound of [1,2,3]){
@@ -19,4 +19,18 @@ for(const lab of labs){
   assert.doesNotMatch(svg+report,/NaN|Infinity/)
  }
 }
-console.log('Index, lab and explanation checks passed.')
+import {project} from '../projection.js'
+import {parsePlan} from '../inquiry.js'
+const shadow=params=>project(params).rods[0].shadow
+assert.ok(shadow({sun:45,tilt:45,az:180})<1e-8)
+assert.equal(shadow({tilt:0}),5)
+assert.ok(shadow({tilt:65,sun:25,az:0})>5)
+assert.ok(Math.abs(shadow({center:true,height:14,tilt:0})-70/13)<1e-8)
+const pair=project({parallel:true,az:35}).rods
+assert.ok(Math.abs(pair[0].shadow-pair[1].shadow)<1e-8)
+assert.throws(()=>parsePlan('{}'))
+assert.equal(parsePlan(JSON.stringify({tool:'不存在',question:'猜测',observe:'观察',change:'改变'})).tool,'')
+for(const lab of labs)if(lab[9])assert.ok(Number.isFinite(lab[9](4)[1]))
+assert.equal(matchLab('平行投影的性质')[0],'平行投影')
+assert.equal(matchLab('分段函数')[0],'分段函数')
+console.log('Index, lab, projection and plan checks passed.')

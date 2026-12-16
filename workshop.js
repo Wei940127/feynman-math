@@ -1,4 +1,5 @@
-import {labs,matchLab,experiment} from './labs.js'
+import {inquiry} from './inquiry.js'
+import {matchLab} from './labs.js?explore=1'
 import {lessons} from './unit.js'
 import {localAnswer} from './tutor.js'
 const config={expectedInputs:[{type:'text',languages:['zh']}],expectedOutputs:[{type:'text',languages:['zh']}]}
@@ -11,6 +12,7 @@ function button(parent,text,fn,cls=''){
 }
 function challenge(lab){
  const a=2+Math.floor(Math.random()*8)
+ if(lab[9])return lab[9](a)
  return {
  '温度':['零下 '+a+' ℃，按零上为正记作几摄氏度？',-a,'低于零用负号。'],
  '数轴':['从 −'+a+' 沿正方向走 3 个单位，到几？',3-a,'向右就是加 3。'],
@@ -85,15 +87,11 @@ export function workshop(card,n,d,p,str){
   views.push([b,panel]);return panel
  }
  const play=addTab('做实验'),teach=addTab('问老师'),tell=addTab('讲给我听')
- const choose=el(play,'select');choose.ariaLabel='选择数学实验'
- for(const l of labs)el(choose,'option',l[0])
- const stage=el(play,'div')
- choose.onchange=()=>experiment(stage,labs[choose.selectedIndex])
- if(lab){choose.value=lab[0];choose.onchange()}
- else{
-  choose.selectedIndex=-1
-  el(stage,'p','本知识点没有专属实验。可以在上面选择相关工具自由试验。')
- }
+ const notebook=(d.memo.experiments??={})[JSON.stringify([key,p])]??={}
+ inquiry(play,{name:n.name,page:p,source:source||n.quote||'',lab,notes:notebook,save:d.save,generate:async prompt=>{
+  if(mode.value==='local'||(mode.value==='ollama'&&!model.value))throw Object.assign(Error(),{code:'setup'})
+  return ask(mode.value,model.value,prompt)
+ }})
  const mode=el(teach,'select');mode.ariaLabel='回答来源'
  for(const [v,t] of [['local','离线讲解与检索'],['browser','浏览器中文 AI'],['ollama','本机 Ollama']])el(mode,'option',t).value=v
  const settings=el(teach,'div')
@@ -195,5 +193,5 @@ export function workshop(card,n,d,p,str){
   const result=el(quiz,'p',prev.feedback?'上次 · '+prev.feedback:'')
   reset()
  }else el(tell,'small','暂无自动验证题。请对照原文修订讲解，再进入八步学习完成自查。')
- views[lab?0:1][1].hidden=false;views[lab?0:1][0].classList.add('on')
+ views[0][1].hidden=false;views[0][0].classList.add('on')
 }

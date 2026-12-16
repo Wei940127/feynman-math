@@ -1,6 +1,7 @@
-import {matchLab,experiment} from './labs.js'
-import {diagnose} from './workshop.js'
-import {mountShot,isPdf} from './shot.js?lab=1'
+import {inquiry} from './inquiry.js'
+import {matchLab} from './labs.js?explore=1'
+import {diagnose} from './workshop.js?explore=1'
+import {mountShot,isPdf} from './shot.js?explore=1'
 const stages=['为什么学','起点诊断','动手探索','读懂原文','换个角度','分层练习','合书讲解','迁移自查']
 const esc=t=>String(t??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 export function study(root,n,r,edges,state,save,back,open,parse){
@@ -64,9 +65,9 @@ export function study(root,n,r,edges,state,save,back,open,parse){
    if(missing!==-1){$('#notice').textContent='还有一步未记录：'+stages[missing]+'。可先回地图，记录会保留。';return}
    state.level=2;state.time=Date.now();save();back()
   }
-  if(step===2&&lab){
+  if(step===2){
    const labArea=document.createElement('div');labArea.className='workArea'
-   $('.taskLines').after(labArea);experiment(labArea,lab)
+   $('.taskLines').after(labArea);inquiry(labArea,{name:n.name,page:r.p,source,lab,notes:state.observations??={},save})
   }
   if(step===6){
    const review=document.createElement('div')

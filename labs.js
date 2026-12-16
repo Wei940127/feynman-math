@@ -1,3 +1,5 @@
+import {tools} from './engines.js'
+import {projection} from './projection.js'
 const line=(x,y,a,b,c='#167565')=>'<line x1="'+x+'" y1="'+y+'" x2="'+a+'" y2="'+b+'" stroke="'+c+'" stroke-width="2"/>'
 const dot=(x,y)=>'<circle cx="'+x+'" cy="'+y+'" r="5" fill="#d45227"/>'
 const label=(x,y,t)=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" fill="#19473f" font-size="12">'+t+'</text>'
@@ -57,10 +59,17 @@ export const labs=[
  }],
  ['概率',/概率|频率|随机事件/,'投掷次数增多，正面频率会一直更接近一半吗？','公平硬币每次出现正面的概率都是 1/2。正面频率是正面次数除以总次数，短期内可能偏离一半。','投 10 次有 6 次正面，频率是 0.6，下次正面概率仍为 0.5。',/频率|次数|独立/,'分清实际频率和下一次的概率。',[],null]
 ]
-export const matchLab=name=>labs.findLast(l=>l[1].test(name))
+labs.push(...tools)
+export const matchLab=name=>{
+ const key=name.normalize('NFKC').replace(/\s/g,'')
+ const special=labs.find(l=>key===l[0])
+ if(special)return special
+ return labs.findLast(l=>l[1].test(key))
+}
 export function experiment(host,lab){
+ if(lab[0]==="平行投影"||lab[0]==="中心投影")return projection(host,lab[0]==="中心投影")
  let total=0,heads=0
- host.innerHTML='<strong>'+lab[2]+'</strong><input placeholder="先写下你的猜想（可选）" aria-label="我的猜想"><div class="plot"></div><div class="knobs"></div><p></p>'
+ host.innerHTML='<div class="plot"></div><div class="knobs"></div><p></p>'
  const knobs=host.querySelector('.knobs')
  function paint(){
   const args=Array.from(knobs.querySelectorAll('input'),input=>{input.nextSibling.textContent=input.value;return +input.value})

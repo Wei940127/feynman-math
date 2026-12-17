@@ -110,7 +110,7 @@ export function challenge(host,name,rec,save){
  }
  draw()
 }
-export function today(host,books,data,visit,lab,save){
+export function today(host,books,data,visit,lab,save,topicHome){
  host.replaceChildren()
  const book=books.find(b=>b.id===data.lastBook)||books.at(-1)
  host.hidden=!book
@@ -131,6 +131,7 @@ export function today(host,books,data,visit,lab,save){
   const btn=add(line,'button','',run)
   add(btn,'strong',label+' · '+(target?.name||'第 '+page+' 页'))
   add(btn,'small',b.title+'　P'+page+' →')
+  if(target&&topicHome)add(line,'button','知识主页',()=>topicHome(b,target,page)).className='dayHome'
  }
  function progress(){count.textContent='今日学习　'+rows.querySelectorAll(':checked').length+' / '+rows.children.length+'　·　完成后打勾'}
  if(!n&&!due.length){host.hidden=true;return}

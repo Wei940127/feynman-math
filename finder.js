@@ -25,6 +25,8 @@ const tools=[
  ['专注阅读','隐藏或显示知识点','focusRead','book']
 ]
 const destinations=[
+ ['数学工作台','函数、天平、分数、几何和概率','benchLink','chart'],
+ ['草稿库','搜索并继续上次演算','padsLink','pen'],
  ['自由实验室','做实验、画图、挑战、验证答案','globalLab','lab'],
  ['学习笔记','查看手写草稿和讲解','notes','page'],
  ['知识地图','查看知识点与跨书关系','atlasLink','chart'],
@@ -47,13 +49,15 @@ export function arrange(){
  }
  $('paths').classList.toggle('reviewDue',paths.length>2)
 }
-export function finder(openRecent){
+export function finder(openRecent,search){
  $('sideNav').onclick=e=>{const id=e.target.closest('button')?.dataset.go;if(!id)return;document.body.classList.remove('navOpen');if(id==='scratch'){$('reader').hidden?openRecent(id):runTool(id)}else if(id==='library'){$('desk').click();$('library').scrollIntoView()}else $(id)?.click()}
  const dialog=$('finder'),input=dialog.querySelector('input'),results=dialog.querySelector('section')
  for(const [id,key] of [['findTools','search'],['scratch','pen'],['pageLab','lab']])icon($(id),key)
  function draw(){
   results.replaceChildren()
   const q=input.value.trim().toLowerCase()
+  const command=q&&[...tools,...destinations].some(row=>row[0]===q||row[1].split('、').includes(q))
+  if(q&&!command)search(results,q,()=>dialog.close())
   for(const group of [tools,destinations]){
    const matches=group.filter(row=>row.slice(0,2).join('').toLowerCase().includes(q))
    if(!matches.length)continue
@@ -74,6 +78,7 @@ export function finder(openRecent){
     results.append(b)
    }
   }
+  if(command)search(results,q,()=>dialog.close())
   if(!results.children.length)results.textContent='没找到，试试「演算」「截图」「复习」。'
  }
  $('findTools').onclick=()=>{input.value='';draw();dialog.showModal();input.focus()}

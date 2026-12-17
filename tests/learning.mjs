@@ -71,3 +71,21 @@ const nearby={p:107,name:'中心对称',pages:[107,110]}
 assert.equal(localTask([far,nearby],far,5),undefined)
 assert.equal(localTask([far,nearby],far,110),nearby)
 assert.equal(localTask([far,nearby],far,126),far)
+
+import {proofOf} from '../space3.js'
+import {model} from '../bench3.js'
+const concept={refs:[{k:'t',b:{id:'one'}}]}
+const evidenceData={practice:{t:{time:1}},reading:{one:{experiments:{}}}}
+assert.equal(proofOf(concept,evidenceData).level,0)
+evidenceData.reading.one.experiments['["t",1]']={lab:{samples:['a','b']}}
+assert.equal(proofOf(concept,evidenceData).level,2)
+evidenceData.practice.t.result='pass'
+assert.equal(proofOf(concept,evidenceData).level,3)
+evidenceData.spaces={t:{checked:true,note:'abc'}}
+assert.equal(proofOf(concept,evidenceData).level,4)
+assert.equal(proofOf(concept,evidenceData,3).level,5)
+evidenceData.practice.t.result='retry'
+assert.equal(proofOf(concept,evidenceData,3).retry,true)
+assert.equal(model(3,[4,2,3]).rows.at(-1)[1],42)
+assert.equal(model(4,[2,1,2]).rows[2][1],5)
+assert.equal(model(9,[4,2,180]).rows[2][1],'0, 0')

@@ -39,7 +39,7 @@ export function directory(nodes,phases,status,jump){
  }
  field.onchange=draw;draw()
 }
-export function records(books,data,notes,save,visit){
+export function records(books,data,notes,save,visit,topicHome){
  const host=document.getElementById('journal');host.replaceChildren()
  const rows=()=>{
   const unique=new Map()
@@ -59,6 +59,7 @@ export function records(books,data,notes,save,visit){
    const box=add(dlg,'details','')
    const verified=e.trials.slice(i+1).some(q=>q.ok)
    add(box,'summary',n.name+' · '+(verified?'已再验证':'待订正')+'　'+t.task)
+   if(topicHome)add(box,'button','知识主页',()=>{dlg.close();topicHome(b,n,t.page)})
    add(box,'p','原回答　'+t.response)
    for(const [key,label] of [['thinking','我当时怎么想的'],['reason','错误发生在哪里'],['revision','现在怎样解释']]){
     const field=add(box,'textarea','');field.rows=2;field.placeholder=label;field.ariaLabel=label;field.value=t[key]||''

@@ -1,5 +1,5 @@
 import {studio} from './studio.js'
-import {challenge} from './practice.js?zy=2'
+import {challenge} from './practice.js?zy=3'
 import {labs,experiment} from './labs.js?workspace=1'
 
 function add(parent,tag,txt='',cls=''){

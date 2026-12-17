@@ -1,7 +1,7 @@
 import {studio} from './studio.js'
 import {pad} from './pad.js'
-import {symmetry} from './symmetry.js?zy=2'
-import {inquiry} from './inquiry.js?zy=2'
+import {symmetry} from './symmetry.js?zy=3'
+import {inquiry} from './inquiry.js?zy=3'
 import {labs,matchLab} from './labs.js?explore=1'
 import {formulaLab} from './selection.js?next=1'
 

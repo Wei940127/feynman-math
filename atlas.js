@@ -1,11 +1,14 @@
-import {finder,arrange} from './finder.js?zy=2'
-import {today} from './practice.js?zy=2'
+import {space,mapRows,pads,results} from './space3.js'
+import {bench} from './bench3.js'
+import {pad} from './pad.js'
+import {finder,arrange} from './finder.js?zy=3'
+import {today} from './practice.js?zy=3'
 import {listPads} from './pad.js'
 export function padNotes(host){listPads(host,books,data,save)}
-import {bookLab} from './booklab.js?zy=2'
-import {directory,records} from './review.js'
+import {bookLab} from './booklab.js?zy=3'
+import {directory,records} from './review.js?zy=3'
 import {backupPanel} from './backup.js'
-import {paths} from './pathways.js?zy=2'
+import {paths} from './pathways.js?zy=3'
 import {library} from './library.js?next=1'
 import {mountShot,isPdf} from './shot.js?next=1'
 import {read,store,indexBook,temporary} from './shelf.js?next=1'
@@ -77,13 +80,30 @@ async function init(){
  data=await read('data','state')||data
  build()
 }
+function context(){
+ return {books,nodes,edges,data,save,lab:launchLab,notes:api.notes,parse:api.parse,
+  course:n=>lessonProgress(courseIndex(n)),
+  open:(...args)=>open(...args).catch(e=>api.message(reason(e))),
+  paper:(b,p,n)=>{
+   const memo=(data.reading??={})[b.id]??={page:p,clips:[]}
+   return pad(memo,p,save,null,n.name,'topic:'+n.k)
+  }}
+}
+function topicHome(b,t,p){
+ build()
+ const n=nodes.find(n=>n.refs.some(r=>r.b===b&&r.k===t.k))
+ if(n)space(context(),n,n.refs.find(r=>r.b===b&&r.k===t.k),p)
+ else api.message('请先在知识地图核对这个知识点。')
+}
 export async function setup(actions){
  api=actions
  finder(id=>{
   const b=books.find(b=>b.id===data.lastBook)||books.at(-1)
   if(!b){api.message('请先添加一本教材，再使用课本工具。');$('#addBook').focus();return}
   open(b,null,null,id).catch(e=>api.message(reason(e)))
- })
+ },(host,q,close)=>{if(root.hidden)build();results(host,q,context(),close)})
+ $('#benchLink').onclick=()=>bench()
+ $('#padsLink').onclick=()=>{if(root.hidden)build();pads(context())}
  $('#globalLab').onclick=()=>$('#reader').hidden?launchLab():$('#pageLab').click()
  $('#atlasLink').onclick=()=>{if(!busy)show()}
  $('#file').multiple=true
@@ -99,8 +119,8 @@ export function renderDesk(){
  if(!api)return
  $('#backup').onclick=()=>backupPanel(books,data,api.notes)
  try{const last=Number(localStorage.getItem('zhiye:lastBackup'));$('#backup').textContent=books.length&&Date.now()-last>14*86400000?'建议备份':'备份与恢复'}catch{}
- today($('#today'),books,data,(b,p,n)=>open(b,p,n).catch(e=>api.message(reason(e))),launchLab,save)
- records(books,data,api.notes,save,(b,n)=>open(b,n.p,n).catch(e=>api.message(reason(e))))
+ today($('#today'),books,data,(b,p,n)=>open(b,p,n).catch(e=>api.message(reason(e))),launchLab,save,topicHome)
+ records(books,data,api.notes,save,(b,n)=>open(b,n.p,n).catch(e=>api.message(reason(e))),topicHome)
  paths(books,data,save,(b,n)=>open(b,n.p,n).catch(e=>api.message(reason(e))),()=>launchLab())
  arrange()
  document.body.classList.toggle('firstDesk',!books.length)
@@ -155,7 +175,7 @@ function show(){
  ${b?btn('打开双栏课本 ↗','read')+btn('补充知识点','manual')+(!b.outline&&!b.edition?btn('更新章节索引','reindex'):'')+btn('设备端 AI 补提','ai')+(b.nodes.some(n=>n.hidden)?btn('恢复隐藏的候选','restore'):'')+btn('移出书架','remove'):''}
  <hr><small>教材和学习档案只保存在当前浏览器。清理网站数据会丢失记录。</small>${btn('导出地图与档案','export')}${data.aliases.length?btn('撤销最近合并','undo'):''}
  </aside>
- <section class="space"><div class="controls"><input id="find" type="search" aria-label="搜索知识点" placeholder="搜索知识点…" value="${esc(q)}">${btn('聚焦','graph',view==='graph'?'chosen':'')}${btn('全景','full',view==='full'?'chosen':'')}${btn('列表','list',view==='list'?'chosen':'')}</div>
+ <section class="space"><div class="vTabs">${[["books","教材"],["route","学习路线"],["graph","知识关系"],["mastery","掌握情况"],["cross","跨教材"]].map(([v,label])=>btn(label,v,view===v?"chosen":"")).join("")}</div><div class="controls"><input id="find" type="search" aria-label="搜索知识点" placeholder="搜索知识点…" value="${esc(q)}">${btn('聚焦','graph',view==='graph'?'chosen':'')}${btn('全景','full',view==='full'?'chosen':'')}${btn('列表','list',view==='list'?'chosen':'')}</div>
  <div class="controls"><select id="scope" aria-label="筛选节点"><option value="all">全部知识点</option><option value="weak">待补强</option><option value="passed">验证题通过</option><option value="shared">跨书节点</option><option value="pending">同名待核对</option><option value="active">继续学习</option><option value="new">尚未学习</option></select>${btn(wide?'收起地图 ↙':'展开地图 ↗','wide')}</div>
  ${b&&(b.empty.length||b.errors.length)?'<div class="notice">有 '+b.empty.length+' 页文字稀少，'+b.errors.length+' 页读取异常。'+btn('本机中文 OCR','ocr')+'</div>':''}
  <div id="chart" class="map-${view}"></div><div id="legend"></div>
@@ -182,6 +202,10 @@ function draw(){
  inspect()
  if(!scope.length){
   area.innerHTML='<div class="empty"><h2>'+(books.length?'没有匹配的节点':'把第一本书放进来')+'</h2><p>'+(books.length?'试试清空搜索、补充知识点或选择其他教材。':'全书解析后，你可以从任一知识点开始学习。')+'</p>'+btn('添加教材','add','primary')+'</div>';return
+ }
+ if(['books','route','mastery','cross'].includes(view)){
+  $('#legend').textContent=scope.length+' 个候选知识点 · 点击条目进入知识主页'
+  mapRows(area,view,scope,context(),filter);return
  }
  if(view==='list'){
   area.innerHTML='<div class="nodeList">'+scope.map(n=>btn('<span>'+esc(n.name)+'</span><small>'+phases[status(n)]+' · '+n.refs.length+' 条来源</small>','node:'+n.id,chosen===n?'chosen':'')).join('')+'</div>'
@@ -278,7 +302,7 @@ function inspect(){
  const r=n.refs[selectedSrc],other=nodes.filter(x=>x.name===n.name&&x!==n)
  const near=related(n).sort((a,b)=>Number(b.t==='先修')-Number(a.t==='先修'))
  const prereq=near.find(e=>e.t==='先修'&&e.to===n&&[0,1,4].includes(status(e.from)))
- panel.innerHTML=`<small>${phases[status(n)]}　/　${esc([r.chapter,r.section,r.evidence||r.kind].filter(Boolean).join(' / '))}</small><h2>${esc(n.name)}</h2>
+ panel.innerHTML=`<small>${phases[status(n)]}　/　${esc([r.chapter,r.section,r.evidence||r.kind].filter(Boolean).join(' / '))}</small><h2>${esc(n.name)}</h2>${btn("知识主页 →","topicHome","primary")}
  ${prereq?btn('建议先看 · '+esc(prereq.from.name),'node:'+prereq.from.id):''}
  ${btn(courseIndex(n)>=0?'进入配套课 →':'开始八步学习 →','learn','primary')}
  ${proof(evidence(n))}
@@ -300,7 +324,7 @@ async function open(b,p,pending,tool){
  filter=b.id
  data.lastBook=b.id;const memo=(data.reading??={})[b.id]??={clips:[],page:1}
  memo.opened=Date.now()
- raw.desk={memo,save,tool,launch:(page,node,cut)=>launchLab({book:b,page,node,cut}),outline:b.outline||b.nodes.filter(x=>x.kind?.startsWith('鲁教版')).map(x=>({...x,depth:x.kind.split(' · ')[1]===x.name?0:1})),
+ raw.desk={memo,save,tool,home:(n,p)=>topicHome(b,n,p),launch:(page,node,cut)=>launchLab({book:b,page,node,cut}),outline:b.outline||b.nodes.filter(x=>x.kind?.startsWith('鲁教版')).map(x=>({...x,depth:x.kind.split(' · ')[1]===x.name?0:1})),
   record:k=>data.practice?.[k],
   log:(k,fields)=>{const map=data.practice??={};map[k]={...map[k],...fields,time:Date.now(),book:b.id};return save()},
   related:k=>links.filter(([a,z,t])=>z===k&&t==='先修').map(([a])=>a),
@@ -345,6 +369,8 @@ async function handle(e){
   draw()
   $('.space').scrollIntoView({block:'start'})
  }
+ if(act==='topicHome'&&n){space(context(),n,r);return}
+ if(['books','route','mastery','cross'].includes(act)){if(act==='cross'){filter='';mode='all'}view=act;show();return}
  if(act==='graph'||act==='list'||act==='full'){view=act;const y=window.scrollY;show();window.scrollTo(0,y)}
  if(act==='node'){
   const target=nodes[idx]

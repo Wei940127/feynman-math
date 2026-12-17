@@ -1,0 +1,34 @@
+dialog.portfolio.v3{padding:0 max(16px,calc((100vw - 1080px)/2)) 64px;overflow-wrap:anywhere}
+.v3 .folioBar{background:#f8f7f2;border-bottom:1px solid #dbe4dc;margin-bottom:16px}
+.v3 .folioBar h2{margin:0;font-size:clamp(18px,3vw,26px)}
+.v3 .folioBar button{flex:none}
+.vGrid{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.v3 section,.vHero,.v3>div>details{padding:18px;border:1px solid #d6e3db;border-radius:16px;background:white;margin:12px 0;min-width:0}
+.vHero{background:#e2efe4}
+.vHero p{font:600 19px/1.6 sans-serif;margin:8px 0}
+.v3 .vHero details{padding:6px 0}
+.v3 section h3{margin:6px 0 14px}
+.v3 button,.vTabs button,.vList button,.dayRows button.dayHome{background:#e4efe9;color:#16594c;padding:9px 12px;border-radius:9px;margin:4px 5px 4px 0;font-size:14px}
+.v3 button:hover,.vTabs button:hover,.vList button:hover{background:#d4e6d9}
+.v3 section>button:first-of-type,#atlas .vTabs .chosen{background:#165d4e;color:white}
+.v3 label{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0;color:#34594c;font-size:15px}
+.v3 label select,.v3 input[type=checkbox]{width:auto;flex:none}
+.v3 select,.v3 textarea,.v3>input{width:100%;padding:10px;background:#fffefa}
+.v3 section svg,.v3 section canvas{max-width:100%;width:100%;height:auto}
+.v3 table{border-collapse:collapse;width:100%;text-align:center}
+.v3 tr:first-child{background:#e5efe8;font-weight:bold}
+.v3 td{padding:9px;border-bottom:1px solid #e4e9e4}
+.v3 input[type=range]{flex:1;min-width:0;accent-color:#156452}
+.v3 output{min-width:28px}
+.vList{height:100%;overflow:auto;padding:12px;background:#fffefa}
+#atlas .vList button{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;gap:12px;overflow-wrap:anywhere}
+#atlas .vList small{max-width:60%;text-align:right}
+.vTabs{display:flex;flex-wrap:wrap}
+#finder section button:not(:has(svg)){display:flex;align-items:center;justify-content:space-between;gap:10px;overflow-wrap:anywhere}
+#finder section button:not(:has(svg)) small{max-width:52%}
+.dayRows button.dayHome{min-width:max-content;margin-left:auto}
+@media(max-width:760px){.vGrid{grid-template-columns:minmax(0,1fr);gap:0}.v3 section,.vHero{padding:12px}.v3 label{font-size:14px}.v3 .folioBar{padding:10px 0}}
+
+.v3 .mathReadout{display:block!important;font-size:22px;text-align:center;background:#e1f0e8;color:#134737;padding:10px;border-radius:10px}
+.v3 .nowX{background:#fff0cd;color:#883d17;font-weight:bold}
+.v3 .sourcePreview{margin-top:14px;max-height:48vh;overflow:auto}

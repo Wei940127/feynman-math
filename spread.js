@@ -1,10 +1,10 @@
 import {readerUI,assistant} from './zy2.js'
-import {runTool} from './finder.js?zy=2'
+import {runTool} from './finder.js?zy=3'
 import {pad} from './pad.js'
-import {objectCard} from './practice.js?zy=2'
-import {desk} from './desk.js?zy=2'
+import {objectCard} from './practice.js?zy=3'
+import {desk} from './desk.js?zy=3'
 import {selectArea,formulaLab} from './selection.js?next=1'
-import {workshop} from './workshop.js?zy=2'
+import {workshop} from './workshop.js?zy=3'
 const $=id=>document.getElementById(id)
 function make(parent,tag,text='',cls='',action){
  const el=document.createElement(tag)
@@ -143,6 +143,7 @@ export function spread(book,p,layout,page,message,str){
     workshop(card,n,d,p,chosenText,cut?formulaLab(cut.text,cut.name):null)
 
     assistant(card,n,d,p,cut)
+    make(card.querySelector('.quickStudy>div'),'button','知识主页','topicOpen',()=>d.home(n,p))
     if(cut&&d.askCut===cut){
      delete d.askCut
      card.querySelector('.workTabs button:nth-child(2)').click()

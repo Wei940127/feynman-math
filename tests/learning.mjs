@@ -89,3 +89,18 @@ assert.equal(proofOf(concept,evidenceData,3).retry,true)
 assert.equal(model(3,[4,2,3]).rows.at(-1)[1],42)
 assert.equal(model(4,[2,1,2]).rows[2][1],5)
 assert.equal(model(9,[4,2,180]).rows[2][1],'0, 0')
+
+import {chapters,relations} from '../learning-map.js'
+{
+ const b={id:'a',outline:[{name:'图形的变换',p:84,depth:0},{name:'练习',p:105,depth:1}]}
+ const n={name:'中心对称',refs:[{b,p:107},{b:{id:'b'},p:33,chapter:'变换'}]}
+ const rotation={name:'旋转',refs:[{b,p:98}]}
+ const groups=chapters([n,rotation],'a')
+ assert.deepEqual(groups.map(g=>g.title),['图形的变换'])
+ assert.equal(groups[0].rows[0].n,rotation)
+ assert.equal(chapters([n],'b')[0].title,'变换')
+ const edges=['同页','先修'].map(t=>({from:rotation,to:n,t}))
+ assert.deepEqual(relations(n,edges,'a').map(e=>[e.label,e.weak]),[['先修',false],['同页',true]])
+ assert.equal(relations(rotation,edges,'a')[0].label,'后续')
+ assert.equal(relations(n,edges,'b').length,0)
+}

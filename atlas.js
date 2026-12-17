@@ -1,3 +1,4 @@
+import {learningMap} from './learning-map.js'
 import {space,mapRows,pads,results} from './space3.js'
 import {bench} from './bench3.js'
 import {pad} from './pad.js'
@@ -23,7 +24,7 @@ root.id='atlas';root.hidden=true;document.body.append(root)
 const esc=t=>String(t??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const btn=(label,action,cls='')=>'<button class="'+cls+'" data-a="'+action+'">'+label+'</button>'
 const fmt=(t,n=18)=>esc(t.length>n?t.slice(0,n)+'…':t)
-let books=[],nodes=[],edges=[],api,cy,chosen,filter='',q='',view='graph',data={aliases:[],links:[],progress:{}},busy=false,stop=false,toast='',scope=[],selectedSrc=0
+let books=[],nodes=[],edges=[],api,chosen,filter='',q='',view='books',data={aliases:[],links:[],progress:{}},busy=false,stop=false,toast='',scope=[],selectedSrc=0
 const courseIndex=n=>lessons.findIndex(l=>l.name===n.name)
 const colors=['#b4c6c2','#ed9842','#6689c9','#16856b']
 colors.push('#c74d35','#2e817c')
@@ -57,7 +58,7 @@ function build(){
  }
  nodes=[...index.values()]
  const pairs=new Map()
- for(const [a,b,t] of [...links,...data.links,...books.flatMap(x=>{const keys=new Set(x.nodes.filter(t=>!t.hidden).map(t=>t.k));return x.edges.filter(([a,b])=>keys.has(a)&&keys.has(b))})]){
+ for(const [a,b,t] of [...links,['旋转','中心对称','先修'],['轴对称','中心对称','易混淆'],...data.links,...books.flatMap(x=>{const keys=new Set(x.nodes.filter(t=>!t.hidden).map(t=>t.k));return x.edges.filter(([a,b])=>keys.has(a)&&keys.has(b))})]){
   const from=index.get(canonical(a)),to=index.get(canonical(b))
   if(!from||!to||from===to)continue
   const key=[from.id,to.id].sort().join(':')
@@ -68,13 +69,13 @@ function build(){
 const related=n=>edges.filter(e=>e.from===n||e.to===n)
 function save(){return store([['data','state',data]]).catch(()=>api.message('浏览器存储失败，请检查磁盘空间。'))}
 function clear(){
- cy?.destroy();cy=null;leave()
+ leave()
  $('#reader').hidden=$('#home').hidden=true
  root.hidden=false
  $('#desk').classList.remove('active');$('#atlasLink').classList.add('active')
  $('dialog').close()
 }
-export function hideAtlas(){cy?.destroy();cy=null;root.hidden=true;$('#atlasLink').classList.remove('active');$('#desk').classList.add('active')}
+export function hideAtlas(){root.hidden=true;$('#atlasLink').classList.remove('active');$('#desk').classList.add('active')}
 async function init(){
  books=(await read('books')).sort((a,b)=>a.date-b.date)
  data=await read('data','state')||data
@@ -105,7 +106,7 @@ export async function setup(actions){
  $('#benchLink').onclick=()=>bench()
  $('#padsLink').onclick=()=>{if(root.hidden)build();pads(context())}
  $('#globalLab').onclick=()=>$('#reader').hidden?launchLab():$('#pageLab').click()
- $('#atlasLink').onclick=()=>{if(!busy)show()}
+ $('#atlasLink').onclick=()=>{if(!busy)locateCurrent()}
  $('#file').multiple=true
  root.addEventListener('click',e=>handle(e).catch(err=>api.message(reason(err))))
  try{await init();if(!busy&&!$('#home').hidden)renderDesk()}
@@ -159,8 +160,11 @@ export async function upload(files,ocr=false){
  busy=false
  try{await init()}catch(e){notes.push('书架读取失败：'+esc(reason(e)))}
  toast=notes.join('　')+'　·　地图净增 '+(nodes.length-before)+' 个节点'
- q='';mode='all';chosen=null;wide=false;view='graph';show()
+ q='';mode='all';chosen=null;wide=false;view='books';show()
  if(filter&&!ocr&&!stop&&files.length===1&&books.some(b=>b.id===filter))await open(books.find(b=>b.id===filter)).catch(e=>api.message(reason(e)))
+}
+function locateCurrent(){
+ filter=data.lastBook||'';q='';mode='all';chosen=null;view='books';show()
 }
 function show(){
  clear();build()
@@ -175,35 +179,55 @@ function show(){
  ${b?btn('打开双栏课本 ↗','read')+btn('补充知识点','manual')+(!b.outline&&!b.edition?btn('更新章节索引','reindex'):'')+btn('设备端 AI 补提','ai')+(b.nodes.some(n=>n.hidden)?btn('恢复隐藏的候选','restore'):'')+btn('移出书架','remove'):''}
  <hr><small>教材和学习档案只保存在当前浏览器。清理网站数据会丢失记录。</small>${btn('导出地图与档案','export')}${data.aliases.length?btn('撤销最近合并','undo'):''}
  </aside>
- <section class="space"><div class="vTabs">${[["books","教材"],["route","学习路线"],["graph","知识关系"],["mastery","掌握情况"],["cross","跨教材"]].map(([v,label])=>btn(label,v,view===v?"chosen":"")).join("")}</div><div class="controls"><input id="find" type="search" aria-label="搜索知识点" placeholder="搜索知识点…" value="${esc(q)}">${btn('聚焦','graph',view==='graph'?'chosen':'')}${btn('全景','full',view==='full'?'chosen':'')}${btn('列表','list',view==='list'?'chosen':'')}</div>
+ <section class="space"><div class="vTabs">${[["books","教材树"],["route","学习路线"],["graph","知识关系"],["mastery","掌握热力图"],["cross","跨教材"]].map(([v,label])=>btn(label,v,view===v?"chosen":"")).join("")}</div><div class="controls"><input id="find" type="search" aria-label="搜索知识点" placeholder="搜索知识点…" value="${esc(q)}">${btn('全景','full',view==='full'?'chosen':'')}${btn('列表','list',view==='list'?'chosen':'')}</div>
  <div class="controls"><select id="scope" aria-label="筛选节点"><option value="all">全部知识点</option><option value="weak">待补强</option><option value="passed">验证题通过</option><option value="shared">跨书节点</option><option value="pending">同名待核对</option><option value="active">继续学习</option><option value="new">尚未学习</option></select>${btn(wide?'收起地图 ↙':'展开地图 ↗','wide')}</div>
  ${b&&(b.empty.length||b.errors.length)?'<div class="notice">有 '+b.empty.length+' 页文字稀少，'+b.errors.length+' 页读取异常。'+btn('本机中文 OCR','ocr')+'</div>':''}
  <div id="chart" class="map-${view}"></div><div id="legend"></div>
- <small>实线表示先修、应用或主题联系。虚线仅表示同页、同章等线索。</small></section>
+ <small>点击关系标签查看依据。同页和同章只作位置线索。</small></section>
  <aside id="inspector"></aside></div>
- <details><summary>怎样阅读这张图？</summary>${btn(includeTasks?'隐藏练习指令':'显示疑似练习指令','tasks')}<br>聚焦图只展示直接联系，搜索时仍可看到匹配节点的邻居。全景图按主题排列，点击节点可高亮直接联系。术语、标题和定义由本机规则初筛，可能漏识或误识。内置数学与科学术语按规范名共享，其他同名标题留待核对。跨书比较请点“全部教材”。初始学习状态与出现次数无关，迁移通过仅指配套课程的迁移题。普通节点由学生自查。全文存储于本浏览器，不跨设备同步。</details>`
+ <details><summary>怎样阅读这张图？</summary>${btn(includeTasks?'隐藏练习指令':'显示疑似练习指令','tasks')}<br>教材树按章节展开，缺少章节时按主题分组。拖动空白区域平移，Shift 加滚轮或点加减切换层级。热力图按学习证据着色。术语、标题和定义由本机规则初筛，可能漏识或误识。内置数学与科学术语按规范名共享，其他同名标题留待核对。跨书比较请点“全部教材”。初始学习状态与出现次数无关，迁移通过仅指配套课程的迁移题。普通节点由学生自查。全文存储于本浏览器，不跨设备同步。</details>`
  toast=''
  $('#find').oninput=e=>{q=e.target.value;chosen=null;draw()}
  $('#scope').value=mode;$('#scope').onchange=e=>{mode=e.target.value;chosen=null;draw()}
  draw()
  window.scrollTo(0,0)
+ if(books.length&&view!=='list'&&$('.space').getBoundingClientRect().bottom>innerHeight) $('.space').scrollIntoView({block:'start'})
 }
 let mode='all'
 function draw(){
- cy?.destroy();cy=null
+
  const area=$('#chart');area.replaceChildren()
  const counts=new Map()
  for(const n of nodes)counts.set(n.name,(counts.get(n.name)||0)+1)
  scope=nodes.filter(n=>(!filter||n.refs.some(r=>r.b.id===filter))&&n.name.toLowerCase().includes(q.trim().toLowerCase())&&
  (mode==='all'||mode==='weak'&&status(n)===4||mode==='passed'&&status(n)===5||mode==='shared'&&new Set(n.refs.map(r=>r.b.id)).size>1||mode==='pending'&&counts.get(n.name)>1||mode==='active'&&status(n)===1||mode==='new'&&!status(n)))
- chosen=scope.find(n=>n.k===chosen?.k)||scope.find(n=>n.level===1)||scope.find(n=>n.refs.length>1)||scope.find(n=>related(n).length>1)||scope[0]
+ const book=filter||data.lastBook,m=data.reading?.[book],page=m?.page
+ const here=scope.filter(n=>n.refs.some(r=>r.b.id===book&&(r.p===page||r.pages.includes(page))))
+ const reading=here.find(n=>n.refs.some(r=>r.b.id===book&&r.k===m?.activeConcept))||here.find(n=>n.refs.some(r=>r.b.id===book&&r.p===page))||here[0]
+ const current=reading?{book,page,key:reading.k}:null
+ chosen=scope.find(n=>n.k===chosen?.k)||scope.find(n=>n.name===q.trim())||reading||scope[0]
  selectedSrc=Math.max(0,chosen?.refs.findIndex(r=>r.b.id===filter)??0)
  $('#legend').innerHTML='<b>'+scope.length+(q?' 个匹配':' 个节点')+'</b>'+phases.map((v,j)=>'<span><i style="background:'+colors[j]+'"></i>'+v+'</span>').join('')
  inspect()
  if(!scope.length){
   area.innerHTML='<div class="empty"><h2>'+(books.length?'没有匹配的节点':'把第一本书放进来')+'</h2><p>'+(books.length?'试试清空搜索、补充知识点或选择其他教材。':'全书解析后，你可以从任一知识点开始学习。')+'</p>'+btn('添加教材','add','primary')+'</div>';return
  }
- if(['books','route','mastery','cross'].includes(view)){
+ if(['books','graph','full','mastery'].includes(view)){
+  const legend=$('#legend')
+  legend.textContent=''
+  if(view==='mastery'){
+   for(const [i,t] of ['未接触','有记录','已探索','基础验证','讲解自查','迁移通过'].entries()){
+    const tag=document.createElement('span');tag.className='tone'+i;tag.textContent='L'+i+' '+t;legend.append(tag)
+   }
+  }else legend.textContent=view==='graph'?'点关系标签查看原因，点相邻节点继续探索。':'拖动画布平移 · ＋ / − 或 Shift + 滚轮切换层级 · 双击知识点打开主页'
+  const pick=(n,r)=>{chosen=n;selectedSrc=n.refs.indexOf(r);inspect()}
+  learningMap(area,{scope,chosen,c:context(),filter,view,current,pick,
+   focus:(n,r)=>{pick(n,r);if(!scope.includes(n)){q='';mode='all'}view='graph';show()},
+   reset:n=>{if(!n)return locateCurrent();chosen=n;view='books';show()}
+  })
+  return
+ }
+ if(['route','cross'].includes(view)){
   $('#legend').textContent=scope.length+' 个候选知识点 · 点击条目进入知识主页'
   mapRows(area,view,scope,context(),filter);return
  }
@@ -211,102 +235,32 @@ function draw(){
   area.innerHTML='<div class="nodeList">'+scope.map(n=>btn('<span>'+esc(n.name)+'</span><small>'+phases[status(n)]+' · '+n.refs.length+' 条来源</small>','node:'+n.id,chosen===n?'chosen':'')).join('')+'</div>'
   return
  }
- if(view==='graph')focusMap(area)
- else overview(area)
+
 }
 const instruction=/^(?:判断正误|连一连|填一填|列代数式[：:]|化简下列各?[式题]|把下列各?式因式分解|利用简便方法计算|利用因式分解计算|计算下列|解下列|求下列|观察下图|选择题|填空题|解答题|练习题|做一做|想一想)|[:：]$/
 let includeTasks=false
 const clutter=r=>!includeTasks&&!r.manual&&instruction.test(r.name.trim())
-let wide=false,orbitPage=0,focusKey='',showClues=true
-function focusMap(area){
- const n=chosen
- if(focusKey!==n.k){focusKey=n.k;orbitPage=0}
- const rank={'小节':4,'先修':0,'应用':1,'我的联系':2,'包含':3,'章节':4,'同页':5}
- const all=related(n).map(e=>{
-  const incoming=e.to===n,x=incoming?e.from:e.to
-  const label=e.t==='先修'?(incoming?'先修':'后续'):e.t==='包含'?(incoming?'所属主题':'子主题'):e.t==='章节'?'同章':e.t
-  return {x,label,weak:['同页','章节'].includes(e.t),rank:rank[e.t]??6,incoming}
- }).filter(({x})=>!filter||x.refs.some(r=>r.b.id===filter)).sort((a,b)=>a.rank-b.rank||Number(b.incoming)-Number(a.incoming))
- const items=all.filter(a=>showClues||!a.weak)
- const pages=Math.max(1,Math.ceil(items.length/8))
- orbitPage=Math.min(pages-1,orbitPage)
- const parts=items.slice(orbitPage*8,orbitPage*8+8)
- const directions={1:[2],2:[6,2],3:[6,1,3],4:[7,5,1,3],5:[7,5,1,3,4],6:[7,6,5,1,2,3],7:[7,6,5,1,2,3,4],8:[7,6,5,1,2,3,4,0]}
- const slots=[...(directions[parts.length]||[])]
- if(parts.some(a=>a.label==='后续')){
-  const at=parts.findIndex(a=>a.label==='后续'),right=slots.findIndex((pos,j)=>j>=at&&[1,2,3].includes(pos))
-  if(right>=0&&![1,2,3].includes(slots[at]))[slots[at],slots[right]]=[slots[right],slots[at]]
- }
- const coords=[[50,11],[79,19],[82,50],[79,81],[50,89],[21,81],[18,50],[21,19]]
- const lines=[],cards=[]
- parts.forEach(({x,label,weak,incoming},j)=>{
-  const [cx,cy]=coords[slots[j]]
-  const color=weak?'#667e76':label==='先修'?'#aa6a39':label==='后续'?'#247666':label==='应用'?'#4967a4':'#52857e'
-  const path='M50 50 C'+(50+(cx-50)*.45)+' 50 '+(50+(cx-50)*.46)+' '+cy+' '+cx+' '+cy
-  lines.push('<path d="'+path+'" fill="none" vector-effect="non-scaling-stroke" stroke="'+color+'" stroke-width="'+(weak?1.35:1.8)+'" '+(weak?'stroke-dasharray="4 5"':'')+'/>')
-  cards.push('<button class="leaf" data-a="node:'+x.id+'" style="--x:'+cx+'%;--y:'+cy+'%;--accent:'+color+'" title="'+esc(x.name)+'"><small>'+esc(label)+'<i style="background:'+colors[status(x)]+'"></i></small><strong>'+esc(x.name)+'</strong></button>')
- })
- area.innerHTML='<div class="focusTools"><span>'+items.length+' 条直接联系</span>'+(all.some(a=>a.weak)?btn(showClues?'隐藏同页与同章':'显示同页与同章','clues'):'')+'</div>'+
- '<div class="orbit"><svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">'+lines.join('')+'</svg>'+
- '<button class="seed" data-a="learn" title="'+esc(n.name)+'"><small>当前知识点</small><strong>'+esc(n.name)+'</strong><span>开始学习 →</span></button>'+cards.join('')+'</div>'+
- '<div class="orbitFoot">'+(pages>1?(orbitPage?btn('‹ 上一组','previous'):'')+(orbitPage+1)+' / '+pages+(orbitPage+1<pages?btn('下一组 ›','more'):''):items.length?'点击周围的卡片，沿着联系继续探索':all.length?'开启同页与同章，查看更多线索':btn('暂未发现直接联系 · 手动关联','connect'))+'</div>'
-}
-function overview(area){
- const allowed=new Set(scope)
- const groups=new Map()
- for(const n of scope){
-  const key=n.refs.find(r=>r.kind.startsWith('鲁教版'))?.kind||['数与运算','式与方程','函数与坐标','图形与几何','统计与概率','科学应用','其他主题'][n.g]||'其他主题'
-  if(!groups.has(key))groups.set(key,[])
-  groups.get(key).push(n)
- }
- const container=document.createElement('div')
- container.id='network';area.append(container)
- const pair=groups.size>=4&&area.clientWidth>500
- const cols=Math.max(2,Math.min(9,Math.ceil(Math.sqrt(scope.length*(pair ? .30 : .68)))))
- const elements=[]
- const heights=[0,0]
- for(const [label,children] of [...groups].sort((a,b)=>b[1].length-a[1].length)){
-  const side=pair&&heights[0]>heights[1]?1:0
-  const y=heights[side],x0=side*(cols*182+58)
-  const parent='group'+side+'-'+y
-  elements.push({data:{id:parent,color:'#dce7de',label:label.replace('鲁教版 · ','')},grabbable:false,selectable:false,classes:'cluster'})
-  children.forEach((n,j)=>{
-   const chars=Array.from(n.name)
-   const text=chars.slice(0,20).map((v,k)=>(k&&k%7===0?'\n':'')+v).join('')+(chars.length>20?'…':'')
-   elements.push({data:{id:'n'+n.id,label:text,color:colors[status(n)],parent},position:{x:x0+j%cols*182,y:y+Math.floor(j/cols)*103},classes:n===chosen?'focus':''})
-  })
-  heights[side]+=Math.ceil(children.length/cols)*103+84
- }
- for(const e of edges)if(allowed.has(e.from)&&allowed.has(e.to))elements.push({data:{source:'n'+e.from.id,target:'n'+e.to.id},classes:['先修','应用'].includes(e.t)?'direct':''})
- cy=window.cytoscape({container,layout:{name:'preset',fit:true,padding:24},minZoom:.035,maxZoom:3,elements,
- style:[
- {selector:'node',style:{label:'data(label)','font-size':16,'font-family':'Microsoft YaHei, sans-serif','text-valign':'center','text-wrap':'wrap','text-max-width':135,shape:'round-rectangle',width:152,height:76,'background-color':'#ffffff',color:'#143b35','border-width':3,'border-color':'data(color)'}},
- {selector:'.cluster',style:{'text-wrap':'none','background-color':'#eaf1eb','background-opacity':.7,'border-width':0,'text-valign':'top','font-size':20,'font-weight':'bold','text-margin-y':-8,padding:16}},
- {selector:'node.focus',style:{'border-width':3,'border-color':'#15594d','background-color':'#15594d',color:'white','font-weight':'bold'}},
- {selector:'edge',style:{opacity:0,width:1.6,'line-color':'#6d928b','line-style':'dashed','curve-style':'unbundled-bezier','control-point-distances':[45],'control-point-weights':[.5]}},
- {selector:'edge.direct',style:{width:2.6,'line-style':'solid','target-arrow-shape':'triangle','target-arrow-color':'#227664','line-color':'#227664'}},
- {selector:'edge.lit',style:{opacity:.82}}]})
- cy.getElementById('n'+chosen.id).connectedEdges().addClass('lit')
- cy.on('tap','node:childless',e=>select(nodes[+e.target.id().slice(1)]))
- area.insertAdjacentHTML('beforeend','<div class="zooms">'+btn('聚焦此点','graph')+btn('−','minus')+btn('＋','plus')+btn('居中','fit')+'</div>')
-}
+let wide=false
 function select(n){
  chosen=n;selectedSrc=Math.max(0,n.refs.findIndex(r=>r.b.id===filter))
- if(cy){cy.nodes().removeClass('focus');cy.edges().removeClass('lit');cy.getElementById('n'+n.id).addClass('focus').connectedEdges().addClass('lit')}
  inspect()
  if(!wide&&innerWidth<920)$('#inspector').scrollIntoView({block:'start'})
+}
+function atReadingPage(r){
+ const m=data.reading?.[r.b.id]
+ return m?.activeConcept===r.k&&r.pages.includes(m.page)?{...r,p:m.page}:r
 }
 function inspect(){
  const panel=$('#inspector'),n=chosen
  if(!n){panel.innerHTML='<h3>学习建议</h3><p>添加教材或选择一个知识点，查看原文与学习路线。</p>';return}
- const r=n.refs[selectedSrc],other=nodes.filter(x=>x.name===n.name&&x!==n)
+ const r=atReadingPage(n.refs[selectedSrc]),other=nodes.filter(x=>x.name===n.name&&x!==n)
  const near=related(n).sort((a,b)=>Number(b.t==='先修')-Number(a.t==='先修'))
  const prereq=near.find(e=>e.t==='先修'&&e.to===n&&[0,1,4].includes(status(e.from)))
  panel.innerHTML=`<small>${phases[status(n)]}　/　${esc([r.chapter,r.section,r.evidence||r.kind].filter(Boolean).join(' / '))}</small><h2>${esc(n.name)}</h2>${btn("知识主页 →","topicHome","primary")}
  ${prereq?btn('建议先看 · '+esc(prereq.from.name),'node:'+prereq.from.id):''}
  ${btn(courseIndex(n)>=0?'进入配套课 →':'开始八步学习 →','learn','primary')}
  ${proof(evidence(n))}
- <h4>教材出处 · ${n.refs.length}</h4>${n.refs.map((a,k)=>btn(fmt(a.b.title)+' · 第 '+a.p+' 页','ref:'+k,k===selectedSrc?'chosen':'')).join('')}
+ <h4>教材出处 · ${n.refs.length}</h4>${n.refs.map((a,k)=>btn(fmt(a.b.title)+' · 第 '+atReadingPage(a).p+' 页','ref:'+k,k===selectedSrc?'chosen':'')).join('')}
  ${isPdf(r)?'<div id="sideShot"></div>':`<p class="quote">${esc(r.quote||'此页没有可用文字，请打开原文。')}</p>`}
  ${btn('翻到原文 ↗','open')}
  <details><summary>出现位置 · ${r.pages.length} 页</summary>${r.pages.map(p=>btn(p,'p:'+p)).join('')}</details>
@@ -349,7 +303,7 @@ async function learn(n,r){
   wide=false
   if(courseIndex(n)>=0){hideAtlas();start(null,courseIndex(n));return}
   const progress=data.progress[r.k]??={level:1,notes:[],step:0}
-  await save();cy?.destroy();cy=null
+  await save();
   study(root,n,r,related(n),progress,save,show,()=>open(r.b,r.p),api.parse)
  }
 async function handle(e){
@@ -369,25 +323,17 @@ async function handle(e){
   draw()
   $('.space').scrollIntoView({block:'start'})
  }
- if(act==='topicHome'&&n){space(context(),n,r);return}
+ if(act==='topicHome'&&n){space(context(),n,r,atReadingPage(r).p);return}
  if(['books','route','mastery','cross'].includes(act)){if(act==='cross'){filter='';mode='all'}view=act;show();return}
- if(act==='graph'||act==='list'||act==='full'){view=act;const y=window.scrollY;show();window.scrollTo(0,y)}
+ if(act==='graph'||act==='list'||act==='full'){view=act;show()}
  if(act==='node'){
   const target=nodes[idx]
   if(!scope.includes(target)){if(filter&&!target.refs.some(r=>r.b.id===filter))filter='';q='';mode='all';chosen=target;show()}
-  else if(cy&&!cy.getElementById('n'+idx).length){chosen=target;draw()}
-  else if(view==='graph'){chosen=target;draw();$('#inspector').scrollTop=0}
+  else if(['graph','books','mastery','full'].includes(view)){chosen=target;draw();$('#inspector').scrollTop=0}
   else {select(target);if(view==='list')draw()}
  }
  if(act==='ref'){selectedSrc=idx;inspect()}
- if(['clues','previous','more'].includes(act)){
-  if(act==='clues'){showClues=!showClues;orbitPage=0}
-  else orbitPage+=act==='more'?1:-1
-  orbitPage=Math.max(0,orbitPage);focusMap($('#chart'))
- }
- if(act==='fit')cy.fit(undefined,28)
- if(act==='plus'||act==='minus')cy.zoom({level:cy.zoom()*(act==='plus'?1.3:.77),renderedPosition:{x:cy.width()/2,y:cy.height()/2}})
- if(act==='read'||act==='open'||act==='p')return open(act==='read'?b:r.b,act==='read'?undefined:idx||r.p)
+ if(act==='read'||act==='open'||act==='p')return open(act==='read'?b:r.b,act==='read'?undefined:idx||atReadingPage(r).p)
  if(act==='reindex')return upload([await read('sources',b.id)])
  if(act==='ai'){
   if(!await available())return api.message('当前浏览器没有可用的中文设备端模型。已保留本地规则提取结果。')

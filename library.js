@@ -1,4 +1,4 @@
-import {read} from './shelf.js?next=1'
+import {read} from './shelf.js?words=1'
 const $=id=>document.getElementById(id)
 const covers=new Map()
 let observer,queue=Promise.resolve()
@@ -65,7 +65,7 @@ export function library(books,data,parse,open,temporary){
    if(b===latest)el(stage,'small','最近阅读','ribbon')
    el(card,'strong',title(b))
    const p=state(b)?.page
-   el(card,'small',(data.reading?.[b.id]?.subject||b.subject||'教材')+' · '+(p?'读到第 '+p+' 页':'未开始')+'　·　共 '+b.count+' 页')
+   el(card,'small',(b.vocabulary?b.nodes.filter(n=>n.entries).length+' 词':data.reading?.[b.id]?.subject||b.subject||'教材')+' · '+(p?'读到第 '+p+' 页':'未开始')+'　·　共 '+b.count+' 页')
    const track=el(card,'div','','readTrack')
    el(track,'div').style.width=(p||0)/b.count*100+'%'
   }

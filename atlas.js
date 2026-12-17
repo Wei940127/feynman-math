@@ -10,11 +10,11 @@ import {listPads} from './pad.js'
 export function padNotes(host){listPads(host,books,data,save)}
 import {bookLab} from './booklab.js?zy=3'
 import {directory,records} from './review.js?zy=3'
-import {backupPanel} from './backup.js'
+import {backupPanel} from './backup.js?words=1'
 import {paths} from './pathways.js?zy=3'
-import {library} from './library.js?all=3'
-import {mountShot,isPdf} from './shot.js?next=1'
-import {read,store,indexBook,temporary} from './shelf.js?next=1'
+import {library} from './library.js?words=1'
+import {mountShot,isPdf} from './shot.js?words=1'
+import {read,store,indexBook,temporary} from './shelf.js?words=1'
 import {knownEdition} from './lu7.js'
 import {links,termKey} from './extract.js?all=3'
 import {lessons} from './unit.js'
@@ -156,7 +156,7 @@ export async function upload(files,ocr=false){
    const exists=books.some(x=>x.id===b.id)
    const result=await indexBook(b,file,(n,msg)=>{if($('#scan')){$('#scan').textContent=msg+' · '+n+' / '+b.count+' 页';$('progress').value=n/b.count}},()=>stop,ocr)
  filter=files.length>1?'':result.id
-   notes.push(result.edition?'已匹配鲁教版七上（2025 秋）· 210 页 · 6 章 · '+result.nodes.filter(x=>!clutter(x)&&!x.hidden).length+' 个索引节点':exists&&!ocr?'已载入教材索引':result.count+' 页 · 提取 '+result.nodes.filter(x=>!clutter(x)&&!x.hidden).length+' 个候选知识点')
+   notes.push(result.vocabulary?result.count+' 页 · '+result.nodes.filter(n=>n.entries).length+' 个英语词条':result.edition?'已匹配鲁教版七上（2025 秋）· 210 页 · 6 章 · '+result.nodes.filter(x=>!clutter(x)&&!x.hidden).length+' 个索引节点':exists&&!ocr?'已载入教材索引':result.count+' 页 · 提取 '+result.nodes.filter(x=>!clutter(x)&&!x.hidden).length+' 个候选知识点')
   }catch(e){notes.push(stop?'已停止导入':esc(file.name)+' 导入失败：'+esc(reason(e)));console.warn(e)}
   finally{try{await b?.pdf?.destroy()}catch{}}
  }
@@ -179,7 +179,7 @@ function show(){
  ${toast?'<p class="notice">'+toast+'</p>':''}
  <div class="atlasgrid${wide?" wide":""}"><aside><h3>我的书架</h3>${btn('全部教材','all',filter?'':'chosen')}
  ${books.map((t,j)=>btn('<span>'+fmt(t.title,25)+'</span><small>'+t.count+' 页 · '+t.nodes.filter(x=>!x.hidden&&!clutter(x)).length+' 个知识点</small>','shelf:'+j,t===b?'chosen':'')).join('')}
- ${b?btn('打开双栏课本 ↗','read')+btn('补充知识点','manual')+((!b.subject||!b.outline)&&!b.edition?btn('更新章节索引','reindex'):'')+btn('设备端 AI 补提','ai')+(b.nodes.some(n=>n.hidden)?btn('恢复隐藏的候选','restore'):'')+btn('移出书架','remove'):''}
+ ${b?btn('打开双栏课本 ↗','read')+btn('补充知识点','manual')+((!b.subject||!b.outline||!b.wordScan)&&!b.edition?btn('更新章节索引','reindex'):'')+btn('设备端 AI 补提','ai')+(b.nodes.some(n=>n.hidden)?btn('恢复隐藏的候选','restore'):'')+btn('移出书架','remove'):''}
  <hr><small>教材和学习档案只保存在当前浏览器。清理网站数据会丢失记录。</small>${btn('导出地图与档案','export')}${data.aliases.length?btn('撤销最近合并','undo'):''}
  </aside>
  <section class="space"><div class="vTabs">${[["books","教材树"],["route","学习路线"],["graph","知识关系"],["mastery","掌握热力图"],["cross","跨教材"]].map(([v,label])=>btn(label,v,view===v?"chosen":"")).join("")}</div><div class="controls"><input id="find" type="search" aria-label="搜索知识点" placeholder="搜索知识点…" value="${esc(q)}">${btn('全景','full',view==='full'?'chosen':'')}${btn('列表','list',view==='list'?'chosen':'')}</div>
@@ -276,12 +276,17 @@ function inspect(){
 async function open(b,p,pending,tool){
  const f=await read('sources',b.id)
  if(!f)return api.message('请重新添加原教材。')
+ if(!b.wordScan&&!b.edition&&/headwords|词表|单词|词汇|word.?list|vocab/i.test(b.title)){
+  api.message('正在重新识别词表…')
+  const parsed=await api.parse(f,b.id)
+  try{const fresh=await indexBook(parsed,f,()=>{},()=>false);Object.assign(b,fresh);build()}catch{api.message('词表更新失败，继续使用原索引。')}finally{await parsed.pdf?.destroy()}
+ }
  const raw=await api.parse(f,b.id)
  raw.match=lessons.map(l=>b.nodes.find(n=>n.name===l.name)?.p)
  filter=b.id
  data.lastBook=b.id;const memo=(data.reading??={})[b.id]??={clips:[],page:1}
  memo.opened=Date.now()
- raw.desk={subject:memo.subject||b.subject||subjectOf(b.title),memo,save,tool,home:(n,p)=>topicHome(b,n,p),launch:(page,node,cut)=>launchLab({book:b,page,node,cut}),outline:b.outline||b.nodes.filter(x=>x.kind?.startsWith('鲁教版')).map(x=>({...x,depth:x.kind.split(' · ')[1]===x.name?0:1})),
+ raw.desk={vocabulary:b.vocabulary,subject:memo.subject||b.subject||subjectOf(b.title),memo,save,tool,home:(n,p)=>topicHome(b,n,p),launch:(page,node,cut)=>launchLab({book:b,page,node,cut}),outline:b.outline||b.nodes.filter(x=>x.kind?.startsWith('鲁教版')).map(x=>({...x,depth:x.kind.split(' · ')[1]===x.name?0:1})),
   record:k=>data.practice?.[k],
   log:(k,fields)=>{const map=data.practice??={};map[k]={...map[k],...fields,time:Date.now(),book:b.id};return save()},
   related:k=>links.filter(([a,z,t])=>z===k&&t==='先修').map(([a])=>a),

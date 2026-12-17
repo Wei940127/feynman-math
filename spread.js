@@ -1,3 +1,5 @@
+import {wordBoxes} from './wordgrid.js'
+import {wordCard} from './wordcard.js'
 import {subjectBar,explore} from './explore.js'
 import {readerUI,assistant} from './zy2.js?all=3'
 import {runTool} from './finder.js?zy=3'
@@ -67,12 +69,12 @@ export function spread(book,p,layout,page,message,str){
   if(!n.quote)n.quote=t.slice(0,400)
   d.pending={n};spread(book,p,layout,page,message,str)
  }
- const search=make(top,'input');search.placeholder='在全书中找知识点';search.type='search';search.setAttribute('aria-label',search.placeholder)
+ const search=make(top,'input');search.placeholder=d.vocabulary?'搜索单词或释义 · '+all.filter(x=>x.entries).length+' 词':'在全书中找知识点';search.type='search';search.setAttribute('aria-label',search.placeholder)
  const filters=make(top,'div','','filters'),body=make(rail,'div','','terms')
  $('scratch').disabled=false
  $('scratch').onclick=()=>pad(memo,p,d.save)
  $('pageLab').disabled=false
- $('pageLab').textContent=general?'探索本页':'做实验'
+ $('pageLab').textContent=d.vocabulary?'学习单词':general?'探索本页':'做实验'
  $('pageLab').onclick=()=>{
   if(!general)return d.launch(p,selected?.n,selected?.cut)
   if(!selected&&here.length)choose(here[0])
@@ -97,7 +99,8 @@ export function spread(book,p,layout,page,message,str){
   return m
  }
  const matches=new Map()
- if(layout)for(const n of here)matches.set(n,locate(layout,n.name))
+ const boxesByWord=layout&&d.vocabulary?wordBoxes(layout):null
+ if(layout)for(const n of here)matches.set(n,boxesByWord?.get(n.name)||locate(layout,n.name))
  function draw(){
   rail.classList.toggle('inspecting',!!selected);body.replaceChildren();ink.replaceChildren();filters.replaceChildren()
   for(const [key,total] of [['本页',here.length],['全书',all.length],['摘录',memo.clips.length],['目录',d.outline.length]]){
@@ -162,7 +165,8 @@ export function spread(book,p,layout,page,message,str){
     make(refs,'summary','本书另有 '+(new Set(n.pages.filter(x=>x!==p)).size)+' 页提到它')
     const pages=make(refs,'div','','pills')
     for(const i of [...new Set([p,...n.pages])])make(pages,'button','P'+i,i===p?'sel':'',()=>{if(i!==p){d.pending={n};page(i)}})
-    if(general){
+    if(n.entries)wordCard(card,n,d,p,all,choose)
+    else if(general){
      explore(card,n,d,p,cut?.text||str)
      const ask=make(card,'details','','askTopic')
      make(ask,'summary','问老师 · 原文检索')
@@ -196,8 +200,8 @@ export function spread(book,p,layout,page,message,str){
    }
    return
   }
-  const rows=query?all.filter(x=>x.name.toLowerCase().includes(query)):mode==='本页'?here:mode==='全书'?all:memo.clips
-  make(body,'p',query?'找到 '+rows.length+' 个知识点':mode==='摘录'?'点击摘录，回到原页':mode==='本页'?(layout?'点击标记，或框选文字和图形。':'点击知识点开始探索。'):'按教材页码排列')
+  const rows=query?all.filter(x=>x.name.toLowerCase().includes(query)||x.entries?.some(v=>v.meaning.includes(query))):mode==='本页'?here:mode==='全书'?all:memo.clips
+  make(body,'p',query?'找到 '+rows.length+' 个知识点':mode==='摘录'?'点击摘录，回到原页':mode==='本页'?(d.vocabulary?'点原文单词，听读或练拼写。':layout?'点击标记，或框选文字和图形。':'点击知识点开始探索。'):'按教材页码排列')
   if(!rows.length){
    make(body,'p',query?'换个关键词试试。':mode==='摘录'?'还没有保存摘录。':'这一页没有收录知识点。')
    if(!query&&mode==='本页'){

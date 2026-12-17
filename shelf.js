@@ -1,3 +1,5 @@
+import {wordGrid} from './wordgrid.js'
+import {vocabularyIndex} from './vocab.js'
 import {analyze} from './extract.js?all=3'
 import {editionMap} from './lu7.js'
 const overlay={sources:new Map(),books:new Map(),data:new Map()}
@@ -61,8 +63,8 @@ export async function indexBook(b,file,report,cancelled,ocr=false){
   await store([['books',b.id,info],['sources',b.id,file]])
   return info
  }
- if(old&&!ocr&&((old.subject&&old.outline)||old.edition))return old
- const pages=[],empty=[],errors=[],recognized=[]
+ if(old&&!ocr&&((old.subject&&old.outline&&old.wordScan)||old.edition))return old
+ const wordPages=[],pages=[],empty=[],errors=[],recognized=[]
  let w
  try{
   for(let n=1;n<=b.count;n++){
@@ -71,7 +73,9 @@ export async function indexBook(b,file,report,cancelled,ocr=false){
    if(b.pdf){
     try{
      const pg=await b.pdf.getPage(n)
-     t=(await pg.getTextContent()).items.map(x=>x.str+(x.hasEOL?'\n':'')).join('')
+     const items=(await pg.getTextContent()).items
+     wordPages[n-1]=wordGrid(items)?.map(x=>x.word).join('\n')
+     t=items.map(x=>x.str+(x.hasEOL?'\n':'')).join('')
      if(t.replace(/\s/g,'').length<12&&ocr){
       report(n,'识别扫描页')
       w??=await worker()
@@ -91,10 +95,12 @@ export async function indexBook(b,file,report,cancelled,ocr=false){
   }
  }finally{if(w)await w.terminate()}
  if(cancelled())throw Error('取消')
- const info={id:b.id,title:b.title,count:b.count,date:Date.now(),empty,errors,recognized,...analyze(pages,b.id,b.title)}
+ if(old&&!ocr&&errors.length)throw Error("部分页面无法读取，已保留旧索引")
+ const vocab=vocabularyIndex(pages.map((t,i)=>wordPages[i]||t),b.id,b.title)
+ const info={id:b.id,title:b.title,count:b.count,date:Date.now(),empty,errors,recognized,wordScan:true,...(vocab||analyze(pages,b.id,b.title))}
  if(old)for(const node of old.nodes){
   const fresh=info.nodes.find(x=>x.k===node.k)
-  if(!old.subject||node.manual||node.hidden||old.edition||node.kind?.includes('AI')){
+  if(!old.subject&&!vocab||node.manual||node.hidden||old.edition||node.kind?.includes('AI')){
    if(!fresh)info.nodes.push(node)
    else if(node.manual||node.hidden)Object.assign(fresh,node,{pages:[...new Set([...fresh.pages,...node.pages])]})
   }

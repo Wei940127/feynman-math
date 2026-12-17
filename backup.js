@@ -1,4 +1,4 @@
-import {read,store,temporary} from './shelf.js?next=1'
+import {read,store,temporary} from './shelf.js?words=1'
 import {unitSnapshot} from './course.js?next=1'
 
 const signature='ZHIYE01\n'

@@ -1,0 +1,166 @@
+#sideSwitch{font-size:21px;color:#15594a}
+#sideNav,#mobileActions,#foldRail,.shortcuts,#home>.libHead #backup{display:none}
+#sideNav{position:fixed;top:72px;bottom:0;left:0;width:216px;padding:16px 12px;background:#f1f4ec;overflow:auto;z-index:16;border-right:1px solid #dae3d9}
+#sideNav button{display:block;width:100%;padding:10px 16px;text-align:left;font-size:15px;color:#1e473e;border-radius:10px}
+#sideNav button:hover,body:has(#home:not([hidden])) #sideNav button:first-child{background:#d9e9dc;color:#105647;font-weight:bold}
+#sideNav h3{margin:22px 16px 6px;color:#60796c;font-size:13px}
+#sideNav hr{border:0;border-top:1px solid #dae3d9;margin:16px}
+body.navOpen #sideNav{display:block;box-shadow:6px 8px 18px #163b3426}
+header nav{height:72px;width:min(96%,1450px)}
+header nav #findTools{margin-left:auto}
+header nav #notes{margin-left:0}
+.deskGrid{display:block}
+#home .entry{grid-template-columns:1fr}
+#home .entry #drop{display:none}
+#home .entry #demo{max-width:450px}
+.firstDesk #home .entry{margin-top:10px}
+.firstDesk #home #addBook{display:none}
+.firstDesk #home .noBooks{padding-block:32px}
+#tour{color:#145e50;font-weight:bold}
+#tour.suggested{background:#e4efe7}
+#welcome{max-width:min(510px,94vw);padding:26px;background:#fffcf4}
+#welcome>div,.studioBar,.studioModes,.film,.locks,.thumbs,.quickStudy>div{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+#welcome>div{justify-content:space-between}
+#welcome section button,.studioBar button,.quickStudy button{padding:9px 12px;font-size:14px;background:#e4efe7;border-radius:9px;color:#175b50}
+#welcome section button:first-of-type,.studioBar button[aria-pressed=true],.play .quickStudy .toLab{background:#146352;color:white}
+@media(min-width:1060px){
+ body:not(.navClosed,.guiding):has(#home:not([hidden])) #sideNav{display:block}
+ body:not(.navClosed,.guiding):has(#home:not([hidden])) #home{width:min(1140px,calc(100% - 292px));margin-left:max(254px,calc((100% - 924px)/2))}
+ body:not(.navClosed,.guiding):has(#home:not([hidden])) header :is(#atlasLink,#globalLab,#desk,#method,#notes){display:none}
+ body:not(.navClosed,.guiding):has(#home:not([hidden])) header #findTools{min-width:240px;justify-content:flex-start}
+ body:has(#home:not([hidden])) header{position:sticky;top:0;z-index:17;background:#faf9f3}
+}
+#reader .toolbar{margin:6px 0}
+#reader .source .pager{padding:5px}
+#reader .readingTools{padding:4px}
+#reader #toolHint{display:none}
+#reader:has(.drawing) #toolHint{display:block}
+#reader .readingTools #undoStroke:disabled{display:none}
+#reader .railTop{padding-block:8px}
+#reader .railTop input{margin:4px 0 8px}
+.quickStudy{margin:10px 0;padding:14px;background:white;border-radius:12px;line-height:1.55}
+.quickStudy>div{margin-top:8px}
+.otherPages,.extraStudy{margin:8px 0}
+.extraStudy>summary,.otherPages>summary{padding:6px 0;color:#226352;cursor:pointer}
+.bookLab .folioBar{padding:6px 0;gap:10px;margin:0}
+.bookLab .folioBar h2{font-size:18px;margin:0}
+.bookLab .switcher{margin-right:auto;background:#e3eee6;font-size:14px}
+.bookLab .labTrail{margin:4px 0;padding:4px 10px}
+.bookLab .symGoal small{display:none}
+.bookLab .symGoal{font-size:15px}
+.bookLab .labPad{margin:4px 0;padding:6px 10px;font-size:13px}
+.bookLab .symLab{padding:4px 0}
+.studioBar{margin:6px 0;gap:8px}
+.studioBar button{font-size:13px;padding:7px 10px}
+.studioBar .studioModes{background:#e4efe7;border-radius:10px;gap:0}
+.studioTask:not(:empty){order:4;width:100%;padding:8px;background:#fff6de;border-radius:10px}
+.studioTask textarea{width:100%}
+.locks button{background:white;border:1px solid #dce5da}
+.thumbs:empty,.studioBar small:empty{display:none}
+.thumbs img{width:80px;vertical-align:middle}
+.thumbs button{padding:2px 6px}
+.noGuides .symCanvas line[stroke-dasharray]{display:none}
+.hasLock .plot,.hasLock .symCanvas{pointer-events:none}
+.bookLab .solo .workArea{position:relative}
+.bookLab .solo .workArea>.labPad{float:right}
+.bookLab .solo .inquiry select{width:min(55%,310px)}
+.bookLab .solo .inquiry .kind,.bookLab .solo .challengeJump{display:none}
+.bookLab .solo .inquiry .station{margin:0}
+@media(min-width:960px){
+ .bookLab .pair.solo{max-width:none}
+ .bookLab .solo .inquiry>div:has(.station .plot){display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,32%);gap:6px 20px;align-items:start;clear:both}
+ .bookLab .solo .inquiry>div>*{grid-column:2}
+ .bookLab .solo .inquiry>div>.studioBar{grid-column:1/-1;grid-row:1}
+ .bookLab .solo .station:has(.plot){display:contents}
+ .bookLab .solo .station .plot{grid-column:1;grid-row:2/11;align-self:start}
+ .bookLab .solo .station .plot svg{max-height:49dvh}
+ .bookLab .solo .station .knobs,.bookLab .solo .station p{grid-column:2}
+ .bookLab .symCanvas svg{max-height:50dvh}
+}
+@media(max-width:800px){
+ header nav{height:auto;min-height:50px}
+ header nav #sideSwitch{display:block;grid-area:1/1;font-size:20px}
+ header nav .brand{grid-area:1/2}
+ header nav #method{display:none}
+ header nav #findTools{margin:0}
+ #sideNav{top:52px}
+ body:has(#reader:not([hidden])) header nav{display:none}
+ #reader{width:100%;padding:0 0 64px}
+ #reader .toolbar{flex-wrap:nowrap;margin:0;height:44px;gap:5px}
+ #reader .toolbar strong{order:0;flex:1;font-size:14px}
+ #reader:not(.toolsOpen) :is(#focusRead,#courseLink,#outline,#saved,#bookDock,#drawer,.readingTools,#facing,#scrollMode){display:none}
+ #reader.toolsOpen .toolbar{flex-wrap:wrap;height:auto}
+ #reader.toolsOpen .toolbar strong{flex-basis:60%}
+ #reader .source,.quiet#reader .source{height:calc(100dvh - 106px);min-height:0}
+ #reader .workspace #paper{height:auto;min-height:0}
+ #reader .rail{display:none}
+ #reader.railOpen .rail,#reader.solo .rail{display:flex;position:fixed;inset:auto 0 62px;width:100%;height:76dvh;min-height:0;margin:0;z-index:11;border-radius:20px 20px 0 0;box-shadow:0 -10px 42px #133c3836}
+ #reader.solo .rail{height:calc(100dvh - 62px)}
+ #reader #foldRail{display:block}
+ #reader #railTabs{padding:0 8px;justify-content:space-between;gap:2px}
+ #reader #railTabs button{font-size:13px;padding:12px 3px}
+ #reader #mobileActions{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;inset:auto 0 0;z-index:13;background:#fffefa;padding:5px 3px max(6px,env(safe-area-inset-bottom));box-shadow:0 -2px 10px #224b4215}
+ #mobileActions button{font-size:14px;white-space:nowrap;padding:12px 4px;color:#14574c}
+ #mobileActions button:nth-child(2){background:#165d50;color:white}
+ #reader .pager{padding:4px;flex-wrap:nowrap}
+ #reader #paper{padding:2px}
+ dialog.scratch{width:100vw;max-width:100vw;border-radius:0}
+ .bookLab .symCanvas svg{max-height:33dvh}
+ .bookLab .symNav{display:flex;flex-wrap:wrap}
+ .bookLab .symNav button,.bookLab .studioBar button{font-size:12px;padding:7px}
+ .bookLab .symLab .symGoal{font-size:13px}
+ .bookLab .labTrail{font-size:12px}
+ .bookLab .folioBar h2{font-size:15px}
+ .bookLab .switcher{font-size:12px;padding:6px}
+ .bookLab .folioBar button{padding:6px}
+ .bookLab .symCoach{font-size:14px;padding:6px}
+ .bookLab .film{gap:4px}
+ .bookLab .symCanvas{margin:4px 0}
+ .bookLab .symControls{margin:4px 0}
+ .bookLab .symRead{font-size:14px}
+}
+@media(min-width:801px) and (max-width:1050px) and (orientation:landscape){
+ dialog.scratch{width:51vw}
+}
+
+#home.over{outline:3px dashed #1a7662;outline-offset:6px}
+.dropLabel{font-weight:400;font-size:13px;color:#597668}
+#readerSearch{display:none}
+@media(max-width:800px){
+ #readerSearch{display:block}
+ .dropLabel{display:none}
+ #reader .readingTools #toolHint{display:none}
+ #reader.toolsOpen .source{height:calc(100dvh - 176px)}
+ #reader .railOpen #wideLab{display:none}
+ .bookLab .symGoal{display:none}
+ .bookLab .labTrail span{max-width:62%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .bookLab .labTrail button{font-size:12px;padding:6px}
+ .bookLab .labPad{font-size:12px}
+}
+.bookLab details.hypothesis{display:inline-block;width:auto;padding:4px 8px;border:0;vertical-align:middle;font-size:14px;overflow-wrap:anywhere}
+.bookLab details.hypothesis[open]{display:block}
+.bookLab .labCompare{margin:4px}
+.bookLab .labTrail{margin-bottom:4px}
+.bookLab .pair.solo{margin-top:3px}
+.bookLab .solo .workArea:has(.studioBar)>.labPad{float:right}
+@media(max-width:800px){
+ .bookLab .solo .workArea:has(.studioBar)>.labPad{font-size:12px;max-width:42%;padding:5px 3px}
+ .bookLab .solo .workArea{padding:6px}
+ .bookLab .solo .inquiry select{margin:0}
+ .bookLab .solo .inquiry .studioBar{clear:both}
+ .bookLab .solo .inquiry .station .plot svg{max-height:30dvh}
+ .bookLab .solo .inquiry>div:has(.plot){display:flex;flex-direction:column}
+ .bookLab .solo .inquiry>div:has(.plot)>input{order:1}
+ .bookLab .solo .inquiry>div:has(.plot)>.station{width:100%}
+ .bookLab .solo .inquiry>div:has(.plot)>:is(.quest,.recordButtons,.sampleLog){order:2}
+ #reader .toolbar #readerSearch{white-space:nowrap}
+}
+@media(min-width:801px) and (max-width:1180px) and (orientation:landscape){
+ body:has(dialog.scratch[open]) #reader .workspace .split{grid-template-columns:minmax(0,calc(48vw - 86px)) 12px minmax(0,1fr)}
+ dialog.scratch{width:51vw}
+}
+@media(max-width:800px){
+ #reader #paper:not(:has(.large)){touch-action:pan-y pinch-zoom}
+ #reader .toolbar{overflow:hidden}
+ #reader #railTabs #wideLab{white-space:nowrap}
+}

@@ -188,8 +188,24 @@ export function desk(book,p,page,layout,mode,selectClip){
  }
  $('scrollMode').onclick=()=>{m.facing=false;m.flow=!m.flow;save();page(p)}
  flow()
+ const positions=m.positions??={}
+ let timer
+ function remember(){
+  if(m.flow||paper.hidden||!paper.clientHeight)return
+  positions[p]=[paper.scrollTop,paper.scrollLeft,sheet.classList.contains('large')]
+  clearTimeout(timer);timer=setTimeout(()=>{timer=null;save()},350)
+ }
+ function flush(){if(timer){clearTimeout(timer);timer=null;save()}}
+ if(!m.flow&&positions[p]&&!d.pending){
+  const [y,x,big]=positions[p]
+  sheet.classList.toggle('large',!!big);$('zoom').textContent=big?'还原':'放大'
+  paper.scrollTop=y;paper.scrollLeft=x
+ }
+ paper.addEventListener('scroll',remember)
+ window.addEventListener('pagehide',flush)
  teardown=()=>{
-  paper.classList.remove('facing');live=false;document.removeEventListener('keydown',escape);paper.onscroll=null
+  flush();paper.removeEventListener('scroll',remember);window.removeEventListener('pagehide',flush)
+  reader.classList.remove('railOpen','toolsOpen');paper.classList.remove('facing');live=false;document.removeEventListener('keydown',escape);paper.onscroll=null
   before.hidden=after.hidden=true;before.replaceChildren();after.replaceChildren()
   layer.replaceChildren();drawer.hidden=true;dock.inert=true
  }

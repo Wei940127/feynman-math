@@ -64,3 +64,10 @@ assert.ok(!tasks['一次函数'][1][1]([1,2]))
 for(const v of [[1,1],[2,0],[3,-1]])assert.ok(tasks['一次函数'][2][1](v))
 assert.ok(!tasks['四边形'][1][1]([4,5,1],[[5,4,0]]))
 assert.ok(tasks['四边形'][1][1]([5,4,1],[[5,4,0]]))
+
+import {localTask} from '../practice.js'
+const far={p:126,name:'平行四边形',pages:[126]}
+const nearby={p:107,name:'中心对称',pages:[107,110]}
+assert.equal(localTask([far,nearby],far,5),undefined)
+assert.equal(localTask([far,nearby],far,110),nearby)
+assert.equal(localTask([far,nearby],far,126),far)

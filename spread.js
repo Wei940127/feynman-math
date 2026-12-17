@@ -1,9 +1,10 @@
-import {runTool} from './finder.js'
+import {readerUI,assistant} from './zy2.js'
+import {runTool} from './finder.js?zy=2'
 import {pad} from './pad.js'
-import {objectCard} from './practice.js'
-import {desk} from './desk.js?v=4'
+import {objectCard} from './practice.js?zy=2'
+import {desk} from './desk.js?zy=2'
 import {selectArea,formulaLab} from './selection.js?next=1'
-import {workshop} from './workshop.js?finder=1'
+import {workshop} from './workshop.js?zy=2'
 const $=id=>document.getElementById(id)
 function make(parent,tag,text='',cls='',action){
  const el=document.createElement(tag)
@@ -59,7 +60,7 @@ export function spread(book,p,layout,page,message,str){
  function choose(n,cut){
   const dest=cut?.p||(here.includes(n)?p:n.p)
   if(dest!==p){d.pending={n,cut};page(dest);return}
-  d.reveal?.();selected={n,cut};tab(false);draw();body.scrollTop=0
+  d.reveal?.();$('reader').classList.add('railOpen');selected={n,cut};tab(false);draw();body.scrollTop=0
   const active=ink.querySelector('.cut.picked')||ink.querySelector('.picked')
   if(active){
    const a=active.getBoundingClientRect(),r=$('paper').getBoundingClientRect()
@@ -133,12 +134,15 @@ export function spread(book,p,layout,page,message,str){
     })
    }
    if(n){
-    const pages=make(card,'div','','pills');pages.hidden=n.pages.length<2
-    for(const i of [...new Set([p,...n.pages])].slice(0,12))make(pages,'button','P'+i,i===p?'sel':'',()=>{if(i!==p){d.pending={n};page(i)}})
+    const refs=make(card,'details','','otherPages');refs.hidden=n.pages.length<2
+    make(refs,'summary','本书另有 '+(new Set(n.pages.filter(x=>x!==p)).size)+' 页提到它')
+    const pages=make(refs,'div','','pills')
+    for(const i of [...new Set([p,...n.pages])])make(pages,'button','P'+i,i===p?'sel':'',()=>{if(i!==p){d.pending={n};page(i)}})
     make(card,'button','进入自由实验室 ↗','toLab',()=>d.launch(p,n,cut))
     const chosenText=cut?(cut.text||cut.name):str
     workshop(card,n,d,p,chosenText,cut?formulaLab(cut.text,cut.name):null)
 
+    assistant(card,n,d,p,cut)
     if(cut&&d.askCut===cut){
      delete d.askCut
      card.querySelector('.workTabs button:nth-child(2)').click()
@@ -214,6 +218,7 @@ export function spread(book,p,layout,page,message,str){
   }catch{message('摘录未保存，请检查浏览器存储空间。')}
  }
  desk(book,p,page,layout,mode,c=>choose(find(c),c))
+ readerUI(d,here,choose,()=>selected)
  if(d.tool){const id=d.tool;delete d.tool;queueMicrotask(()=>runTool(id))}
  if(selected)choose(selected.n,selected.cut)
  else {if(mode==='本页'&&!here.length&&all.length)mode='全书';draw()}

@@ -112,7 +112,7 @@ export function symmetry(host,r,save,add){
   }
   canvas.onpointerdown=e=>{
    const key=i===1?'angle':e.target.dataset.drag
-   if(!key||!e.isPrimary)return
+   if(!key||!e.isPrimary||sliders[key]?.disabled)return
    remember()
    canvas.setPointerCapture(e.pointerId)
    const {x,y}=local(e)
@@ -127,7 +127,7 @@ export function symmetry(host,r,save,add){
   canvas.onlostpointercapture=()=>{drag=null}
   if(i===1){
    const angle=slider('转角 °','angle',0,360,r.angle||0)
-   for(const v of [0,90,180,270,360])add(controls,'button',v+'°').onclick=()=>{remember();angle.value=v;angle.oninput()}
+   for(const v of [0,90,180,270,360])add(controls,'button',v+'°').onclick=()=>{if(angle.disabled)return;remember();angle.value=v;angle.oninput()}
   }
   if(i===3){
    slider('中心左右','o',-15,15,r.o??0)

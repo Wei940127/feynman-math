@@ -1,6 +1,7 @@
+import {studio} from './studio.js'
 import {pad} from './pad.js'
-import {symmetry} from './symmetry.js?v=4'
-import {inquiry} from './inquiry.js?finder=1'
+import {symmetry} from './symmetry.js?zy=2'
+import {inquiry} from './inquiry.js?zy=2'
 import {labs,matchLab} from './labs.js?explore=1'
 import {formulaLab} from './selection.js?next=1'
 
@@ -24,6 +25,9 @@ export function bookLab({books,data,save,visit,visible,refresh},start={}){
  dlg.onclose=()=>{dlg.remove();refresh?.()}
  dlg.setAttribute('aria-label','自由实验室')
  const context=add(dlg,'div','','labContext')
+ const switcher=add(header,'button','切换教材与知识点 ▾','switcher')
+ header.insertBefore(switcher,header.lastChild.previousElementSibling)
+ switcher.onclick=()=>{context.hidden=!context.hidden;switcher.setAttribute('aria-expanded',!context.hidden)}
  const bookField=add(context,'label','教材')
  const shelf=add(bookField,'select');shelf.ariaLabel='实验关联教材'
  for(const b of books)shelf.add(new Option(b.title,b.id))
@@ -65,7 +69,7 @@ export function bookLab({books,data,save,visit,visible,refresh},start={}){
  function render(){
   trail.replaceChildren();work.replaceChildren()
   const n=book&&list.find(n=>n.k===picker.value)
-  if(book&&!n){
+  if(book&&!n){context.hidden=false;switcher.setAttribute('aria-expanded','true')
    add(trail,'span','正在读第 '+reading+' 页 · 本页没有识别到知识点')
    add(trail,'button','返回本页').onclick=()=>{dlg.close();visit(book,null,reading)}
    add(work,'h3',list.length?'从这本书开始实验':'先到课本中框选一个知识点')
@@ -75,6 +79,7 @@ export function bookLab({books,data,save,visit,visible,refresh},start={}){
    }
    return
   }
+  context.hidden=!!n;switcher.setAttribute('aria-expanded',!context.hidden)
   const p=n&&(pageHas(n,reading)?reading:n.p)
   const id=n&&JSON.stringify([n.k,p])
   const room=n?((memo.labRooms??={})[id]??={left:{},right:{}}):(data.sandbox??={left:{},right:{}})
@@ -90,15 +95,19 @@ export function bookLab({books,data,save,visit,visible,refresh},start={}){
    if(guided){
     const records=(memo.experiments??={})[id]??={}
     add(work,'button','把实验图放入草稿纸','labPad').onclick=()=>pad(memo,p,save,work.querySelector('.symCanvas svg'),n.name+' · 实验',String(Date.now()))
-    symmetry(add(work,'section','','symLab'),records['中心对称 · 半圈实验']??={samples:[]},save,add)
+    const sym=add(work,'section','','symLab'),rec=records['中心对称 · 半圈实验']??={samples:[]}
+    symmetry(sym,rec,save,add)
+    studio(work,sym,rec,save)
    }else if(!matched)add(work,'small','本知识点使用教材对照实验。也可以手动选择其他工具。')
-   else add(work,'small','推荐工具 · '+matched[0]+'　先记录 A，再改变一个条件记录 B。')
+
   }else add(trail,'span','独立空间 · 这里的记录不会写入教材。')
   const base=guided?add(work,'details'):work
   if(guided)add(base,'summary','其他工具与原实验记录')
-  const question=add(base,'input');question.ariaLabel='实验问题'
+  const hypothesis=add(base,'details','','hypothesis')
+  add(hypothesis,'summary',room.question?'我的问题 · '+room.question:'写下自己的问题')
+  const question=add(hypothesis,'input');question.ariaLabel='实验问题'
   question.placeholder=matched?.[2]||'今天想研究什么？';question.value=room.question||''
-  question.oninput=()=>{room.question=question.value;save()}
+  question.oninput=()=>{room.question=question.value;hypothesis.firstChild.textContent=room.question?'我的问题 · '+room.question:'写下自己的问题';save()}
   const toggle=add(base,'button','＋ 打开对照窗口','labCompare')
   const pair=add(base,'div','','pair solo')
   toggle.onclick=()=>{const solo=pair.classList.toggle('solo');toggle.textContent=solo?'＋ 打开对照窗口':'收起对照窗口';toggle.setAttribute('aria-expanded',!solo)}
@@ -120,8 +129,5 @@ export function bookLab({books,data,save,visit,visible,refresh},start={}){
  }
  shelf.onchange=switchBook;picker.onchange=render
  switchBook();dlg.showModal()
- if(start.challenge){
-  const quest=work.querySelector('.quest')
-  if(quest){quest.open=true;quest.scrollIntoView({block:'center'})}
- }
+ if(start.challenge)work.querySelector('.studioModes button:nth-child(2)')?.click()
 }

@@ -121,7 +121,7 @@ export function today(host,books,data,visit,lab,save){
  const rows=add(host,'div');rows.className='dayRows'
  const m=data.reading?.[book.id]||{},p=m.page||1
  const active=book.nodes.filter(n=>!n.hidden)
- const n=active.find(n=>n.k===m.activeConcept&&(n.p===p||n.pages.includes(p)))||active.find(n=>n.p===p||n.pages.includes(p))
+ const n=localTask(active,active.find(n=>n.k===m.activeConcept),p)
  const due=Object.entries(data.practice||{}).filter(([,v])=>v.result==='retry'||v.due<=Date.now()).sort((a,b)=>(a[1].due||0)-(b[1].due||0))
  function row(label,b,page,target,run){
   const key=JSON.stringify([label,b.id,page,target?.k])
@@ -133,16 +133,22 @@ export function today(host,books,data,visit,lab,save){
   add(btn,'small',b.title+'　P'+page+' →')
  }
  function progress(){count.textContent='今日学习　'+rows.querySelectorAll(':checked').length+' / '+rows.children.length+'　·　完成后打勾'}
- row('接着读',book,p,n,()=>visit(book,p,n))
+ if(!n&&!due.length){host.hidden=true;return}
  for(const [key,v] of due){
   const b=books.find(b=>b.id===v.book),t=b?.nodes.find(x=>x.k===key&&!x.hidden)
   if(t){row(v.result==='retry'?'订正':'复习',b,t.p,t,()=>visit(b,t.p,t));break}
  }
- const t=active.find(x=>x===n&&tasks[matchLabName(x)])||active.find(x=>x.p>=p&&tasks[matchLabName(x)])||n
+ const t=n
  if(t){
-  const page=t===n?p:t.p
+  const page=p
   row(tasks[matchLabName(t)]?'动手挑战':'探索',book,page,t,()=>lab({book,page,node:t,challenge:!!tasks[matchLabName(t)]}))
  }
+ if(!rows.children.length)host.hidden=true
  progress()
 }
 function matchLabName(n){return n.name.includes('中心对称')?null:matchLab(n.name)?.[0]}
+
+export function localTask(nodes,current,p){
+ const here=nodes.filter(x=>x.p===p||x.pages?.includes(p))
+ return here.includes(current)?current:here.find(x=>tasks[matchLabName(x)])||here[0]
+}

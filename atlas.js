@@ -1,11 +1,11 @@
-import {finder,arrange} from './finder.js'
-import {today} from './practice.js'
+import {finder,arrange} from './finder.js?zy=2'
+import {today} from './practice.js?zy=2'
 import {listPads} from './pad.js'
 export function padNotes(host){listPads(host,books,data,save)}
-import {bookLab} from './booklab.js?finder=1'
+import {bookLab} from './booklab.js?zy=2'
 import {directory,records} from './review.js'
 import {backupPanel} from './backup.js'
-import {paths} from './pathways.js?finder=1'
+import {paths} from './pathways.js?zy=2'
 import {library} from './library.js?next=1'
 import {mountShot,isPdf} from './shot.js?next=1'
 import {read,store,indexBook,temporary} from './shelf.js?next=1'
@@ -103,6 +103,7 @@ export function renderDesk(){
  records(books,data,api.notes,save,(b,n)=>open(b,n.p,n).catch(e=>api.message(reason(e))))
  paths(books,data,save,(b,n)=>open(b,n.p,n).catch(e=>api.message(reason(e))),()=>launchLab())
  arrange()
+ document.body.classList.toggle('firstDesk',!books.length)
  library(books,data,api.parse,async b=>{
   try{await open(b)}catch(e){api.message(reason(e))}
  },temporary)

@@ -1,4 +1,5 @@
-import {challenge} from './practice.js'
+import {studio} from './studio.js'
+import {challenge} from './practice.js?zy=2'
 import {labs,experiment} from './labs.js?workspace=1'
 
 function add(parent,tag,txt='',cls=''){
@@ -129,6 +130,7 @@ export function inquiry(host,{name,page,source='',lab,notes={},save=()=>{},gener
   add(review,'p',tool?tool[3]+' '+tool[4]:'回到原文逐条核对前提，尝试找一个反例。两次观察还不足以证明一般结论。')
   function sync(){for(const b of options.children)b.setAttribute('aria-pressed',String(b.textContent===rec.verdict))}
   draw()
+  if(onTool)studio(body,body,rec,save,tool)
  }
  chooser.onchange=()=>display(labs[chooser.selectedIndex])
  display(lab)

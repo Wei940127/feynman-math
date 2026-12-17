@@ -48,6 +48,7 @@ export function arrange(){
  $('paths').classList.toggle('reviewDue',paths.length>2)
 }
 export function finder(openRecent){
+ $('sideNav').onclick=e=>{const id=e.target.closest('button')?.dataset.go;if(!id)return;document.body.classList.remove('navOpen');if(id==='scratch'){$('reader').hidden?openRecent(id):runTool(id)}else if(id==='library'){$('desk').click();$('library').scrollIntoView()}else $(id)?.click()}
  const dialog=$('finder'),input=dialog.querySelector('input'),results=dialog.querySelector('section')
  for(const [id,key] of [['findTools','search'],['scratch','pen'],['pageLab','lab']])icon($(id),key)
  function draw(){
@@ -86,6 +87,7 @@ export function finder(openRecent){
  })
 }
 export function runTool(id){
+ if(innerWidth<=800){$('reader').classList.toggle('toolsOpen',id!=='writing'&&id!=='scratch');$('reader').classList.toggle('railOpen',id==='writing')}
  const b=$(id)||document.querySelector('[data-tool="'+id+'"]')
  if(['writing','pen'].includes(id)&&$('reader').classList.contains('quiet'))$('focusRead').click()
  if(!b||b.hidden||b.disabled){

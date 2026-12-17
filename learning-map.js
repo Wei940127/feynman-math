@@ -39,7 +39,7 @@ export function relations(n,edges,filter){
   let reason=weak?'教材位置相近，可以对照阅读，未确认先修关系。':e.t==='先修'?'学习「'+e.to.name+'」时可以先回顾「'+e.from.name+'」。':e.from.name+' 与 '+e.to.name+' 的关系为「'+label+'」。'
   if(e.from.name==='旋转'&&e.to.name==='中心对称')reason='绕固定点旋转 180°，原图与所得图形关于这个点中心对称。'
   if(e.t==='易混淆'&&[e.from.name,e.to.name].includes('中心对称')&&[e.from.name,e.to.name].includes('轴对称'))reason='轴对称是沿直线翻折，中心对称是绕一个点旋转半圈。试着比较两种变换的对应点。'
-  return {other,weak,label,before,reason,rank:weak?5:e.t==='先修'?0:e.t==='易混淆'?1:2}
+  return {other,weak,label,before,reason:e.why||reason,rank:weak?5:e.t==='先修'?0:e.t==='易混淆'?1:2}
  }).filter(e=>!filter||e.other.refs.some(r=>r.b.id===filter)).sort((a,b)=>a.rank-b.rank)
 }
 function pan(view,zoom){

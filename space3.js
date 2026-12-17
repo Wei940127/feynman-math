@@ -1,3 +1,4 @@
+import {subjectOf} from './subjects.js'
 import {isPdf,mountShot} from './shot.js?next=1'
 import {pad} from './pad.js'
 import {matchLab} from './labs.js?explore=1'
@@ -18,12 +19,13 @@ function panel(title){
 }
 export const levels=['未接触','有观察记录','已探索','基础已验证','已讲解并自查','迁移通过']
 export function proofOf(n,data,course=0){
- const tests=[],labs=[],ideas=[]
+ const tests=[],labs=[],ideas=[];let hasNotes=false
  for(const r of n.refs){
   const v=data.practice?.[r.k],a=data.spaces?.[r.k]
   if(v&&!tests.includes(v))tests.push(v)
   if(a&&!ideas.includes(a))ideas.push(a)
   const m=data.reading?.[r.b.id]
+  if(Object.entries(m?.explorations||{}).some(([id,item])=>id.endsWith(','+JSON.stringify(r.k)+']')&&Object.values(item).some(t=>typeof t==='string'&&t.trim())))hasNotes=true
   for(const [id,batch] of Object.entries(m?.experiments||{})){
    const [key,p]=JSON.parse(id)
    if(key!==r.k)continue
@@ -32,7 +34,7 @@ export function proofOf(n,data,course=0){
  }
  tests.sort((a,b)=>b.time-a.time)
  const retry=tests[0]?.result==='retry'
- const observed=course>0||tests.some(t=>t.story||t.attempts)||labs.length>0||ideas.some(v=>v.note?.trim())
+ const observed=hasNotes||course>0||tests.some(t=>t.story||t.attempts)||labs.length>0||ideas.some(v=>v.note?.trim())
  const explored=labs.some(({x})=>x.verified||new Set(x.samples).size>=2||x.challenges?.some(s=>s?.length))
  const passed=tests[0]?.result==='pass'
  const told=ideas.some(v=>v.checked&&v.note?.trim())||course>=2
@@ -67,7 +69,8 @@ export function space(c,n,ref,page){
   body.replaceChildren()
   const info=proofOf(n,c.data,c.course(n)),m=c.data.reading?.[r.b.id]||{}
   const a=(c.data.spaces??={})[n.k]??={}
-  const lab=matchLab(n.name)
+  const math=(m.subject||r.b.subject||subjectOf(r.b.title))==='数学'
+  const lab=math&&matchLab(n.name)
   const title=el(body,'div');title.className='vHero'
   el(title,'strong','L'+info.level+' · '+levels[info.level]+(info.retry?'　上次验证需订正':''))
   el(title,'p',n.name.includes('中心对称')?'把图形绕一点转半圈，怎样找到它的对应点？':lab?.[2]||'找一个能说明「'+n.name+'」的例子。它成立需要什么条件？')
@@ -86,8 +89,12 @@ export function space(c,n,ref,page){
   if(isPdf(r))mountShot(image,{...r,p},c.parse,true)
   else el(image,'p',r.quote||'打开教材查看原文。')
   el(left,'button','回到课本 P'+p,()=>{dlg.close();c.open(r.b,p,r)})
-  el(left,'button','做实验',()=>c.lab({book:r.b,node:r,page:p}))
-  el(left,'button','数学工作台',()=>bench(n.name))
+  if(math)el(left,'button','做实验',()=>c.lab({book:r.b,node:r,page:p}))
+  if(math)el(left,'button','数学工作台',()=>bench(n.name))
+  const notes=m.explorations?.[JSON.stringify([p,r.k])]
+  if(notes)for(const [k,label] of Object.entries({first:'初读',compare:'探索',test:'自测',teach:'讲解',apply:'迁移'})){
+   if(notes[k]?.trim())el(left,'p',label+' · '+notes[k])
+  }
   left.append(image)
   el(right,'h3','用自己的话讲')
   const field=el(right,'textarea');field.rows=5;field.placeholder='这个概念是什么意思？举一个例子，再试一个反例。';field.value=a.note||''
@@ -159,6 +166,16 @@ export function mapRows(area,view,scope,c,filter){
    for(const [n,v] of group)row(n,null,v.retry?'待订正':v.labs.length+' 条实验记录')
   })
  }else{
+  for(const {from,to,t,why} of c.edges){
+   if(!why||!allowed.has(from)&&!allowed.has(to))continue
+   const a=from.refs.find(x=>to.refs.some(y=>y.b!==x.b))
+   if(!a)continue
+   const b=to.refs.find(x=>x.b!==a.b)
+   const box=el(list,'section');box.className='bridgeCard'
+   el(box,'strong',from.name+' · '+t+' · '+to.name)
+   el(box,'p','内置关联提示 · '+why)
+   for(const [n,r] of [[from,a],[to,b]])el(box,'button',n.name+' · '+r.b.title+' P'+r.p,()=>c.open(r.b,r.p,r.b.nodes.find(x=>x.k===r.k)))
+  }
   for(const n of scope){
    const titles=[...new Set(n.refs.map(r=>r.b))]
    if(titles.length>1)row(n,null,titles.map(b=>b.title).join(' / '))
@@ -193,7 +210,7 @@ export function results(host,q,c,close){
  for(const n of c.nodes.filter(n=>hit(n.name,c.data.spaces?.[n.k]?.note,...n.refs.flatMap(r=>{const v=c.data.practice?.[r.k];return [v?.story,...(v?.trials||[]).filter(t=>!t.ok).map(t=>t.task)]}))).slice(0,12)){
   link('知识主页 · '+n.name,n.refs.length+' 处来源',()=>space(c,n))
   const source=n.refs.find(r=>r.b.id===c.data.lastBook)||n.refs[0]
-  if(matchLab(n.name))link('实验 · '+n.name,source.b.title,()=>c.lab({book:source.b,page:source.p,node:source}))
+  if((c.data.reading?.[source.b.id]?.subject||source.b.subject||subjectOf(source.b.title))==="数学"&&matchLab(n.name))link('实验 · '+n.name,source.b.title,()=>c.lab({book:source.b,page:source.p,node:source}))
   for(const r of n.refs.slice(0,4)){
    link('原文 · P'+r.p,r.b.title,()=>c.open(r.b,r.p,r))
    if(c.data.practice?.[r.k]?.trials?.some(t=>!t.ok))link('错题 · '+n.name,'查看验证记录',()=>space(c,n,r))
@@ -201,6 +218,14 @@ export function results(host,q,c,close){
  }
  const notes=c.notes()
  for(const b of c.books){
+  for(const [id,entry] of Object.entries(c.data.reading?.[b.id]?.explorations||{})){
+   if(!hit(...Object.values(entry)))continue
+   let pair
+   try{pair=JSON.parse(id)}catch{continue}
+   if(!Array.isArray(pair))continue
+   const [p,k]=pair,n=b.nodes.find(x=>x.k===k&&!x.hidden)
+   if(n)link('探索笔记 · '+n.name,b.title+' P'+p,()=>c.open(b,p,n))
+  }
   if(hit(b.title))link('教材',b.title,()=>c.open(b))
   const m=c.data.reading?.[b.id]||{}
   for(const [p,txt] of Object.entries(m.notes||{}))if(hit(txt))link('批注 · P'+p,txt.slice(0,56),()=>c.open(b,+p))

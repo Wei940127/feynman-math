@@ -1,5 +1,7 @@
-import {learningMap} from './learning-map.js'
-import {space,mapRows,pads,results} from './space3.js'
+import {picker} from './explore.js'
+import {subjectOf,bridges} from './subjects.js'
+import {learningMap} from './learning-map.js?all=3'
+import {space,mapRows,pads,results} from './space3.js?all=3'
 import {bench} from './bench3.js'
 import {pad} from './pad.js'
 import {finder,arrange} from './finder.js?zy=3'
@@ -10,11 +12,11 @@ import {bookLab} from './booklab.js?zy=3'
 import {directory,records} from './review.js?zy=3'
 import {backupPanel} from './backup.js'
 import {paths} from './pathways.js?zy=3'
-import {library} from './library.js?next=1'
+import {library} from './library.js?all=3'
 import {mountShot,isPdf} from './shot.js?next=1'
 import {read,store,indexBook,temporary} from './shelf.js?next=1'
 import {knownEdition} from './lu7.js'
-import {links,termKey} from './extract.js?explore=1'
+import {links,termKey} from './extract.js?all=3'
 import {lessons} from './unit.js'
 import {start,leave,lessonProgress} from './course.js?next=1'
 import {study} from './study.js?next=1'
@@ -58,11 +60,11 @@ function build(){
  }
  nodes=[...index.values()]
  const pairs=new Map()
- for(const [a,b,t] of [...links,['旋转','中心对称','先修'],['轴对称','中心对称','易混淆'],...data.links,...books.flatMap(x=>{const keys=new Set(x.nodes.filter(t=>!t.hidden).map(t=>t.k));return x.edges.filter(([a,b])=>keys.has(a)&&keys.has(b))})]){
+ for(const [a,b,t,why] of [...bridges,...links,['旋转','中心对称','先修'],['轴对称','中心对称','易混淆'],...data.links,...books.flatMap(x=>{const keys=new Set(x.nodes.filter(t=>!t.hidden).map(t=>t.k));return x.edges.filter(([a,b])=>keys.has(a)&&keys.has(b))})]){
   const from=index.get(canonical(a)),to=index.get(canonical(b))
   if(!from||!to||from===to)continue
   const key=[from.id,to.id].sort().join(':')
-  if(!pairs.has(key))pairs.set(key,{from,to,t})
+  if(!pairs.has(key))pairs.set(key,{from,to,t,why})
  }
  edges=[...pairs.values()]
 }
@@ -105,7 +107,8 @@ export async function setup(actions){
  },(host,q,close)=>{if(root.hidden)build();results(host,q,context(),close)})
  $('#benchLink').onclick=()=>bench()
  $('#padsLink').onclick=()=>{if(root.hidden)build();pads(context())}
- $('#globalLab').onclick=()=>$('#reader').hidden?launchLab():$('#pageLab').click()
+ $('#mathLab').onclick=()=>launchLab()
+ $('#globalLab').onclick=()=>$('#reader').hidden?picker(books,data,context().open,()=>launchLab()):$('#pageLab').click()
  $('#atlasLink').onclick=()=>{if(!busy)locateCurrent()}
  $('#file').multiple=true
  root.addEventListener('click',e=>handle(e).catch(err=>api.message(reason(err))))
@@ -153,7 +156,7 @@ export async function upload(files,ocr=false){
    const exists=books.some(x=>x.id===b.id)
    const result=await indexBook(b,file,(n,msg)=>{if($('#scan')){$('#scan').textContent=msg+' · '+n+' / '+b.count+' 页';$('progress').value=n/b.count}},()=>stop,ocr)
  filter=files.length>1?'':result.id
-   notes.push(result.edition?'已匹配鲁教版七上（2025 秋）· 210 页 · 6 章 · '+result.nodes.filter(x=>!clutter(x)&&!x.hidden).length+' 个索引节点':exists&&!ocr?'此书已在书架，已定位原记录':result.count+' 页 · 提取 '+result.nodes.filter(x=>!clutter(x)&&!x.hidden).length+' 个候选知识点')
+   notes.push(result.edition?'已匹配鲁教版七上（2025 秋）· 210 页 · 6 章 · '+result.nodes.filter(x=>!clutter(x)&&!x.hidden).length+' 个索引节点':exists&&!ocr?'已载入教材索引':result.count+' 页 · 提取 '+result.nodes.filter(x=>!clutter(x)&&!x.hidden).length+' 个候选知识点')
   }catch(e){notes.push(stop?'已停止导入':esc(file.name)+' 导入失败：'+esc(reason(e)));console.warn(e)}
   finally{try{await b?.pdf?.destroy()}catch{}}
  }
@@ -176,7 +179,7 @@ function show(){
  ${toast?'<p class="notice">'+toast+'</p>':''}
  <div class="atlasgrid${wide?" wide":""}"><aside><h3>我的书架</h3>${btn('全部教材','all',filter?'':'chosen')}
  ${books.map((t,j)=>btn('<span>'+fmt(t.title,25)+'</span><small>'+t.count+' 页 · '+t.nodes.filter(x=>!x.hidden&&!clutter(x)).length+' 个知识点</small>','shelf:'+j,t===b?'chosen':'')).join('')}
- ${b?btn('打开双栏课本 ↗','read')+btn('补充知识点','manual')+(!b.outline&&!b.edition?btn('更新章节索引','reindex'):'')+btn('设备端 AI 补提','ai')+(b.nodes.some(n=>n.hidden)?btn('恢复隐藏的候选','restore'):'')+btn('移出书架','remove'):''}
+ ${b?btn('打开双栏课本 ↗','read')+btn('补充知识点','manual')+((!b.subject||!b.outline)&&!b.edition?btn('更新章节索引','reindex'):'')+btn('设备端 AI 补提','ai')+(b.nodes.some(n=>n.hidden)?btn('恢复隐藏的候选','restore'):'')+btn('移出书架','remove'):''}
  <hr><small>教材和学习档案只保存在当前浏览器。清理网站数据会丢失记录。</small>${btn('导出地图与档案','export')}${data.aliases.length?btn('撤销最近合并','undo'):''}
  </aside>
  <section class="space"><div class="vTabs">${[["books","教材树"],["route","学习路线"],["graph","知识关系"],["mastery","掌握热力图"],["cross","跨教材"]].map(([v,label])=>btn(label,v,view===v?"chosen":"")).join("")}</div><div class="controls"><input id="find" type="search" aria-label="搜索知识点" placeholder="搜索知识点…" value="${esc(q)}">${btn('全景','full',view==='full'?'chosen':'')}${btn('列表','list',view==='list'?'chosen':'')}</div>
@@ -185,7 +188,7 @@ function show(){
  <div id="chart" class="map-${view}"></div><div id="legend"></div>
  <small>点击关系标签查看依据。同页和同章只作位置线索。</small></section>
  <aside id="inspector"></aside></div>
- <details><summary>怎样阅读这张图？</summary>${btn(includeTasks?'隐藏练习指令':'显示疑似练习指令','tasks')}<br>教材树按章节展开，缺少章节时按主题分组。拖动空白区域平移，Shift 加滚轮或点加减切换层级。热力图按学习证据着色。术语、标题和定义由本机规则初筛，可能漏识或误识。内置数学与科学术语按规范名共享，其他同名标题留待核对。跨书比较请点“全部教材”。初始学习状态与出现次数无关，迁移通过仅指配套课程的迁移题。普通节点由学生自查。全文存储于本浏览器，不跨设备同步。</details>`
+ <details><summary>怎样阅读这张图？</summary>${btn(includeTasks?'隐藏练习指令':'显示疑似练习指令','tasks')}<br>教材树按章节展开，缺少章节时按主题分组。拖动空白区域平移，Shift 加滚轮或点加减切换层级。热力图按学习证据着色。术语、标题和定义由本机规则初筛，可能漏识或误识。内置多学科术语按规范名共享，其他同名标题留待核对。跨书比较请点“全部教材”。初始学习状态与出现次数无关，迁移通过仅指配套课程的迁移题。普通节点由学生自查。全文存储于本浏览器，不跨设备同步。</details>`
  toast=''
  $('#find').oninput=e=>{q=e.target.value;chosen=null;draw()}
  $('#scope').value=mode;$('#scope').onchange=e=>{mode=e.target.value;chosen=null;draw()}
@@ -258,7 +261,7 @@ function inspect(){
  const prereq=near.find(e=>e.t==='先修'&&e.to===n&&[0,1,4].includes(status(e.from)))
  panel.innerHTML=`<small>${phases[status(n)]}　/　${esc([r.chapter,r.section,r.evidence||r.kind].filter(Boolean).join(' / '))}</small><h2>${esc(n.name)}</h2>${btn("知识主页 →","topicHome","primary")}
  ${prereq?btn('建议先看 · '+esc(prereq.from.name),'node:'+prereq.from.id):''}
- ${btn(courseIndex(n)>=0?'进入配套课 →':'开始八步学习 →','learn','primary')}
+ ${btn((data.reading?.[r.b.id]?.subject||r.b.subject||subjectOf(r.b.title))!=='数学'?'回原文探索 →':courseIndex(n)>=0?'进入配套课 →':'开始八步学习 →','learn','primary')}
  ${proof(evidence(n))}
  <h4>教材出处 · ${n.refs.length}</h4>${n.refs.map((a,k)=>btn(fmt(a.b.title)+' · 第 '+atReadingPage(a).p+' 页','ref:'+k,k===selectedSrc?'chosen':'')).join('')}
  ${isPdf(r)?'<div id="sideShot"></div>':`<p class="quote">${esc(r.quote||'此页没有可用文字，请打开原文。')}</p>`}
@@ -278,14 +281,15 @@ async function open(b,p,pending,tool){
  filter=b.id
  data.lastBook=b.id;const memo=(data.reading??={})[b.id]??={clips:[],page:1}
  memo.opened=Date.now()
- raw.desk={memo,save,tool,home:(n,p)=>topicHome(b,n,p),launch:(page,node,cut)=>launchLab({book:b,page,node,cut}),outline:b.outline||b.nodes.filter(x=>x.kind?.startsWith('鲁教版')).map(x=>({...x,depth:x.kind.split(' · ')[1]===x.name?0:1})),
+ raw.desk={subject:memo.subject||b.subject||subjectOf(b.title),memo,save,tool,home:(n,p)=>topicHome(b,n,p),launch:(page,node,cut)=>launchLab({book:b,page,node,cut}),outline:b.outline||b.nodes.filter(x=>x.kind?.startsWith('鲁教版')).map(x=>({...x,depth:x.kind.split(' · ')[1]===x.name?0:1})),
   record:k=>data.practice?.[k],
   log:(k,fields)=>{const map=data.practice??={};map[k]={...map[k],...fields,time:Date.now(),book:b.id};return save()},
   related:k=>links.filter(([a,z,t])=>z===k&&t==='先修').map(([a])=>a),
-  list:()=>b.nodes.filter(x=>!x.hidden&&!clutter(x)),add:async(name,page)=>{
-  const k=termKey(name,b.id)
+  list:()=>b.nodes.filter(x=>!x.hidden&&!clutter(x)),add:async(name,page,excerpt)=>{
+  const k=raw.desk.subject==='编程'&&name==='函数'?b.id+'::函数':termKey(name,b.id)
   let node=b.nodes.find(x=>x.k===k||x.name===name)
   if(!node){node={k,name,g:6,manual:true,p:page,pages:[page],kind:'课本摘录',quote:''};b.nodes.push(node)}
+  if(excerpt&&!node.quote)node.quote=excerpt.slice(0,400)
   node.hidden=false;node.manual=true
   if(!node.pages.includes(page))node.pages.push(page)
   await store([['books',b.id,b]])
@@ -301,6 +305,7 @@ async function open(b,p,pending,tool){
 }
 async function learn(n,r){
   wide=false
+  if((data.reading?.[r.b.id]?.subject||r.b.subject||subjectOf(r.b.title))!=='数学')return open(r.b,r.p,r.b.nodes.find(x=>x.k===r.k))
   if(courseIndex(n)>=0){hideAtlas();start(null,courseIndex(n));return}
   const progress=data.progress[r.k]??={level:1,notes:[],step:0}
   await save();

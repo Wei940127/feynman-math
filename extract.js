@@ -1,3 +1,4 @@
+import {vocabulary,subjectOf} from './subjects.js'
 // Only documented concepts are shared automatically. Unfamiliar headings keep a book-specific ID.
 const groups=[
 '正数和负数 有理数 有理数的分类 数轴 相反数 绝对值 有理数的大小比较 有理数的加法 有理数的减法 有理数的乘法 有理数的除法 乘方 科学记数法 近似数 平方根 算术平方根 立方根 无理数 实数 二次根式',
@@ -7,6 +8,8 @@ const groups=[
 '抽样调查 全面调查 频数 频率 直方图 平均数 中位数 众数 方差 概率 随机事件 样本容量',
 '温度 摄氏温度 速度 平均速度 密度 路程 匀速直线运动 测量误差 重力 压强 浮力 功率 欧姆定律 电流 电压 电阻 电功率 比热容 熔化 凝固 沸点 反射定律 光的折射 凸透镜 化学式 质量守恒定律 化学方程式 溶解度 细胞膜 细胞核 呼吸作用 光合作用 生态系统 经纬度 海拔']
 const dict=groups.flatMap((line,g)=>line.split(' ').map(name=>({g,name}))).sort((a,b)=>b.name.length-a.name.length)
+for(const name of vocabulary)if(!dict.some(x=>x.name===name))dict.push({g:5,name})
+dict.sort((a,b)=>b.name.length-a.name.length)
 const common=new Set(dict.map(x=>x.name))
 export const links=[]
 for(const path of ['直线 平行投影 正投影 三视图','直线 中心投影','函数 分段函数',
@@ -14,7 +17,8 @@ for(const path of ['直线 平行投影 正投影 三视图','直线 中心投�
  const a=path.split(' ');a.slice(1).forEach((v,j)=>links.push([a[j],v,'先修']))
 }
 for(const pair of ['正数和负数 温度','正数和负数 海拔','绝对值 测量误差','比例关系 密度','比例关系 速度','一次函数 匀速直线运动','函数图象 匀速直线运动','反比例函数 欧姆定律','平面直角坐标系 经纬度','体积 密度','百分数 频率','比例尺 路程','方差 测量误差','一元一次方程 密度'])links.push([...pair.split(' '),'应用'])
-export function analyze(pages,id){
+export function analyze(pages,id,title=""){
+ const subject=subjectOf(title,pages.slice(0,60).join(" "))
  const nodes=new Map(),edges=[],seen=new Set()
  let chapter='',parent='',section=''
  const outline=[]
@@ -38,9 +42,9 @@ export function analyze(pages,id){
   const flat=text.replace(/\s/g,'')
   if(!flat||/…{3}|MULU目录/.test(flat.slice(0,400))&&/第.{1,3}章/.test(flat)||/^目录/.test(flat)||(/第.{1,3}章/.test(flat)&&text.split('\n').filter(t=>/\s\d+\s*$/.test(t)).length>5))return
   function add(name,g,kind,priority=0){
-   const k=common.has(name)?name:id+'::'+name
+   const k=common.has(name)&&!(subject==="编程"&&name==="函数")?name:id+'::'+name
    const at=flat.indexOf(name)
-   const line=flat.slice(Math.max(0,at-35),Math.max(0,at)+180)
+   const line=/[a-z]/i.test(name)?text.slice(Math.max(0,text.indexOf(name)-35),Math.max(0,text.indexOf(name))+180):flat.slice(Math.max(0,at-35),Math.max(0,at)+180)
    const preface=p<=10&&/亲爱的同学|写给同学|致同学|致读者|前言|编者的话/.test(flat.slice(0,110))
    const heading=kind==='标题'
    const direct=at>=0&&/叫作|称为|叫做|定义|是指/.test(flat.slice(Math.max(0,at-10),at+name.length+6))
@@ -61,7 +65,7 @@ export function analyze(pages,id){
   }
   const found=[]
   for(const [num,line] of lines.entries()){
-   const v=line.trim().replace(/^(#+\s+)第[一二三四五六七八九十百\d]+章\s*/,'$1'),m=v.match(/^(#{1,6}\s+|第[一二三四五六七八九十百\d]+[章单元节]+\s*|\d{1,2}(?:\.\d{1,2}){1,3}\s*|\d{1,2}\s+|\d{1,2}[、.]\s+)(.{2,36})$/)
+   const v=line.trim().replace(/^(?:Chapter|Unit|Part)\s+[\dIVX]+[\s.:：-]+/i,'# ').replace(/^(?:Lesson|Section)\s+\d+[\s.:：-]+/i,'## ').replace(/^第[一二三四五六七八九十百\d]+[课篇讲][\s.:：、]*/,'## ').replace(/^(#+\s+)第[一二三四五六七八九十百\d]+章\s*/,'$1'),m=v.match(/^(#{1,6}\s+|第[一二三四五六七八九十百\d]+[章单元节]+\s*|\d{1,2}(?:\.\d{1,2}){1,3}\s*|\d{1,2}\s+|\d{1,2}[、.]\s+)(.{2,36})$/)
    let title=m?.[2]?.trim()||''
    if(!title&&v.length<=22&&/^[\u4e00-\u9fff]{2,18}$/.test(v)&&v===text.split('\n')[0]&&text.length>v.length)title=v
    if(!title||/[。；？！=?!;,.“”]|目录|小结|练习|习题|复习题|数学活动|答案|参考文献|致同学|年级|印刷|所示|如图|多少|第.{1,3}章/.test(title)||!/[a-zA-Z\u4e00-\u9fff]/.test(title))continue
@@ -82,12 +86,19 @@ export function analyze(pages,id){
    if(/^(它|这|一个|两|该)|的|我们|什么/.test(m[1]))continue
    found.push(add(m[1],6,'定义候选',4))
   }
+  for(const m of text.matchAll(/^(?:[-*] +)?(?:\*\*)?([\u4e00-\u9fff]{2,12}|[A-Za-z][A-Za-z -]{1,32}?)(?:\*\*)?(?:是指|指的是|\s+is defined as\s+|\s+refers to\s+|[：:]\s*)(?=.{5})/gmi)){
+   if(!/^(例|注意|提示|问题|答案|思考|例如|说明|小结|解析|练习)/.test(m[1]))found.push(add(m[1],6,'定义候选',4))
+  }
   let rest=flat
   for(const {name,g} of dict){
    if(!rest.includes(name))continue
    rest=rest.replaceAll(name,' ')
    const k=add(name,g,'术语',flat.indexOf(name)<45?2:0)
    found.push(k)
+  }
+  if(!found.length&&text.length>14&&subject!=='数学'){
+   const label=text.replace(/^#+\s*/,'').split(/[。！？!?；\n]/)[0].trim().slice(0,30)
+   if(label.length>=3)found.push(add(label,6,'段落线索',-1))
   }
   const unique=[...new Set(found)]
   for(const k of unique){
@@ -97,6 +108,6 @@ export function analyze(pages,id){
   }
   if(unique.length>1&&unique.length<=8)unique.slice(1).forEach(k=>connect(unique[0],k,'同页'))
  })
- return {nodes:[...nodes.values()],edges,outline}
+ return {subject,nodes:[...nodes.values()],edges,outline}
 }
 export const termKey=(title,id)=>common.has(title)?title:id+'::'+title

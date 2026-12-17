@@ -70,9 +70,9 @@ function snippet(str,name){
  const flat=str.replace(/\s+/g,' '),i=flat.indexOf(name)
  return flat.slice(Math.max(0,i-160),Math.max(0,i)+500)
 }
-export function workshop(card,n,d,p,str,custom){
+export function workshop(card,n,d,p,str,custom,askOnly=false){
  const root=el(card,'section','','workshop')
- const lab=custom||matchLab(n.name),key=n.k,prev=d.record(key)||{},course=lessons.findIndex(x=>x.name===n.name)
+ const lab=askOnly?null:custom||matchLab(n.name),key=n.k,prev=d.record(key)||{},course=askOnly?-1:lessons.findIndex(x=>x.name===n.name)
  const source=snippet(str,n.name),pre=d.related(key)
  const meta=[n.chapter,n.section,n.evidence||n.kind].filter(Boolean)
  if(meta.length||pre.length){
@@ -94,7 +94,7 @@ export function workshop(card,n,d,p,str,custom){
  }
  const play=addTab('做实验'),teach=addTab('问老师'),tell=addTab('讲给我听')
  const notebook=(d.memo.experiments??={})[JSON.stringify([key,p])]??={}
- inquiry(play,{name:n.name,page:p,source:source||n.quote||'',lab,notes:notebook,save:d.save,generate:async prompt=>{
+ if(!askOnly)inquiry(play,{name:n.name,page:p,source:source||n.quote||'',lab,notes:notebook,save:d.save,generate:async prompt=>{
   if(mode.value==='local'||(mode.value==='ollama'&&!model.value))throw Object.assign(Error(),{code:'setup'})
   return ask(mode.value,model.value,prompt)
  }})
@@ -129,14 +129,14 @@ export function workshop(card,n,d,p,str,custom){
  const shortcuts=el(teach,'div')
  const input=el(teach,'textarea');input.placeholder='对这一页还有什么疑问？';input.maxLength=600;input.rows=2
  function offline(q){
-  const calculated=numeric(q,lab);if(calculated)return calculated
+  const calculated=!askOnly&&numeric(q,lab);if(calculated)return calculated
   const material=lab?.[3]||lessons[course]?.teach
   if(q==='举个例子'&&lab)return lab[4]
   if(q==='换种方式'&&lab)return lab[2]+' 点「做实验」试两组不同的数。'+lab[4]
   if(q==='我没听懂'&&lab)return (pre.length?'先回顾 '+pre.join('、')+'。':'先看一个例子。')+lab[4]+lab[2]
   if(q==='讲给我听'&&material)return material
   if(course>=0)return localAnswer(q,course)
-  const words=q.match(/[\u4e00-\u9fff]{2,}|\d+/g)||[]
+  const words=q.match(/[a-zA-Z]{2,}|[\u4e00-\u9fff]{2,}|\d+/g)||[]
   const parts=[source,n.quote||'',n.example||''].join('。').split(/[。！？]/).filter(Boolean)
   const score=t=>words.reduce((v,w)=>v+[...w].filter(c=>t.includes(c)).length,0)
   const best=parts.sort((a,b)=>score(b)-score(a))[0]
@@ -167,8 +167,9 @@ export function workshop(card,n,d,p,str,custom){
   history.push([q,answer.textContent.slice(0,500)])
   dialogue.scrollTop=dialogue.scrollHeight;sendButton.disabled=false
  }
- for(const t of ['讲给我听','举个例子','换种方式','我没听懂'])button(shortcuts,t==='讲给我听'?'讲解原理':t,()=>send(t))
+ if(!askOnly)for(const t of ['讲给我听','举个例子','换种方式','我没听懂'])button(shortcuts,t==='讲给我听'?'讲解原理':t,()=>send(t))
  const sendButton=button(teach,'提问',()=>send(input.value),'primary')
+ if(askOnly){tabs.hidden=true;teach.hidden=false;return}
  el(tell,'p','用一个例子讲清「'+n.name+'」。为什么成立？什么情况下不适用？')
  el(tell,'small','诊断使用「问老师」所选来源。离线模式只检查表达线索。')
  const story=el(tell,'textarea');story.rows=4;story.maxLength=1000;story.placeholder='试着讲给同桌听…';story.value=prev.story||''

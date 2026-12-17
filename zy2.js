@@ -65,7 +65,9 @@ export function readerUI(d,here,choose,selected){
   if(mode==='ask'){
    if(!selected()&&here.length)choose(here.find(n=>matchLab(n.name))||here[0])
    const b=reader.querySelector('.play .askNow')
-   if(b)b.click()
+   const ask=reader.querySelector('.play .askTopic')
+   if(ask){ask.open=true;ask.scrollIntoView({block:'center'})}
+   else if(b)b.click()
    else{const field=reader.querySelector('.railTop input');field.placeholder='本页暂无知识点，先搜索要问的概念';field.focus()}
   }
  }

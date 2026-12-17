@@ -1,0 +1,21 @@
+.subjectBar{display:flex;align-items:center;gap:8px;color:#43645a;font-size:13px;margin-bottom:6px}
+#collection .subjectBar select{width:auto;flex:1;padding:5px 10px}
+#collection .captureText:not([hidden]){width:100%;margin-bottom:6px;background:#e3f0e6;color:#145949}
+.xStudy,.bridgeCard,.explorePicker{color:#173d35;line-height:1.65;overflow-wrap:anywhere}
+.xStudy,.bridgeCard{background:white;border:1px solid #d6e6dd;border-radius:14px;margin:10px 0;padding:12px}
+.xStudy blockquote{margin:10px 0;background:#faf5e7;border-radius:2px 10px 10px 2px;border-left:3px solid #d29554;padding:12px;max-height:180px;overflow:auto;white-space:pre-wrap}
+.xStudy strong,.xStudy label,.explorePicker small{display:block;margin:8px 0}
+#collection .xStudy :is(textarea,select,input[type=range]){width:100%;max-width:100%;margin:8px 0;box-sizing:border-box}
+#collection .xStudy input[type=checkbox]{width:auto;margin-left:12px;accent-color:#145949}
+.xStudy textarea{min-height:88px}
+.xTabs{display:grid;grid-template-columns:repeat(4,1fr);background:#eef4ef;padding:4px;border-radius:10px;margin-bottom:14px}
+#collection .xTabs button{padding:7px 0;background:transparent;color:#264d40}
+#collection .xTabs button[aria-pressed=true]{background:#13624f;color:white}
+.xYears{display:flex;gap:6px;overflow:auto;padding:8px 0;border-bottom:2px solid #dac39d}
+.xYears button,.bridgeCard button,.explorePicker button{background:#edf5ee;padding:10px;border-radius:9px;color:#174a40}
+.explorePicker{width:min(480px,92vw);padding:24px;max-height:80dvh;border:0;border-radius:20px;box-sizing:border-box}
+.explorePicker button:not(:first-child),.bridgeCard button{display:block;width:100%;margin:8px 0;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.explorePicker button:hover,.bridgeCard button:hover,.xYears button:focus{background:#d4e8da}
+.explorePicker::backdrop{background:#132b2559}
+#collection .askTopic{background:white;border-radius:10px;padding:10px;margin:10px 0}
+.xTabs{position:sticky;top:0;z-index:2}

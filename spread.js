@@ -1,10 +1,11 @@
-import {readerUI,assistant} from './zy2.js'
+import {subjectBar,explore} from './explore.js'
+import {readerUI,assistant} from './zy2.js?all=3'
 import {runTool} from './finder.js?zy=3'
 import {pad} from './pad.js'
 import {objectCard} from './practice.js?zy=3'
 import {desk} from './desk.js?zy=3'
 import {selectArea,formulaLab} from './selection.js?next=1'
-import {workshop} from './workshop.js?zy=3'
+import {workshop} from './workshop.js?all=3'
 const $=id=>document.getElementById(id)
 function make(parent,tag,text='',cls='',action){
  const el=document.createElement(tag)
@@ -49,13 +50,36 @@ export function spread(book,p,layout,page,message,str){
  $('writing').onclick=()=>tab(true);$('concepts').onclick=()=>tab(false);tab(false)
  rail.replaceChildren()
  const top=make(rail,'div','','railTop')
- make(top,'small','课本 · 第 '+p+' 页')
+ subjectBar(top,d,()=>{d.pending=selected;spread(book,p,layout,page,message,str)})
+ const general=d.subject!=='数学'
+ $('courseLink').hidden=general
+ const article=document.querySelector('#paper article')
+ const capture=make(top,'button','选中文字后加入探索','captureText')
+ capture.hidden=!!layout
+ let snippet=''
+ article.onmouseup=()=>{const sel=getSelection();snippet=article.contains(sel.anchorNode)?sel.toString().trim().slice(0,400):''}
+ capture.onpointerdown=e=>e.preventDefault()
+ capture.onclick=async()=>{
+  const sel=getSelection()
+  const t=(article.contains(sel.anchorNode)?sel.toString().trim():'')||snippet
+  if(!t)return message('请先在左侧课文中选中一段文字。')
+  const n=await d.add(t.slice(0,32),p,t)
+  if(!n.quote)n.quote=t.slice(0,400)
+  d.pending={n};spread(book,p,layout,page,message,str)
+ }
  const search=make(top,'input');search.placeholder='在全书中找知识点';search.type='search';search.setAttribute('aria-label',search.placeholder)
  const filters=make(top,'div','','filters'),body=make(rail,'div','','terms')
  $('scratch').disabled=false
  $('scratch').onclick=()=>pad(memo,p,d.save)
  $('pageLab').disabled=false
- $('pageLab').onclick=()=>d.launch(p,selected?.n,selected?.cut)
+ $('pageLab').textContent=general?'探索本页':'做实验'
+ $('pageLab').onclick=()=>{
+  if(!general)return d.launch(p,selected?.n,selected?.cut)
+  if(!selected&&here.length)choose(here[0])
+  if(!selected)return message('请先选中原文或框选页面，添加知识点。')
+  body.querySelector('.xTabs button:nth-child(2)')?.click()
+  body.querySelector('.xTabs')?.scrollIntoView({block:'nearest'})
+ }
  const find=c=>all.find(n=>n.k===c.k)
  function choose(n,cut){
   const dest=cut?.p||(here.includes(n)?p:n.p)
@@ -138,6 +162,14 @@ export function spread(book,p,layout,page,message,str){
     make(refs,'summary','本书另有 '+(new Set(n.pages.filter(x=>x!==p)).size)+' 页提到它')
     const pages=make(refs,'div','','pills')
     for(const i of [...new Set([p,...n.pages])])make(pages,'button','P'+i,i===p?'sel':'',()=>{if(i!==p){d.pending={n};page(i)}})
+    if(general){
+     explore(card,n,d,p,cut?.text||str)
+     const ask=make(card,'details','','askTopic')
+     make(ask,'summary','问老师 · 原文检索')
+     ask.ontoggle=()=>{if(ask.open&&!ask.querySelector('.workshop'))workshop(ask,n,d,p,cut?.text||str,null,true)}
+     if(cut&&d.askCut===cut){delete d.askCut;ask.open=true}
+    }
+    else{
     make(card,'button','进入自由实验室 ↗','toLab',()=>d.launch(p,n,cut))
     const chosenText=cut?(cut.text||cut.name):str
     workshop(card,n,d,p,chosenText,cut?formulaLab(cut.text,cut.name):null)
@@ -150,6 +182,7 @@ export function spread(book,p,layout,page,message,str){
      card.querySelector('.conversation + div + textarea').value='请帮我理解这段摘录，先给一个提示。'
     }
     make(card,'button','探索这个知识点 →','primary',()=>d.learn(n))
+    }
     make(card,'button','写下想法','',()=>{tab(true);$('answer').focus()})
    }
    if(cut)make(card,'button','取消高亮','',()=>{memo.clips.splice(memo.clips.indexOf(cut),1);cuts.splice(cuts.indexOf(cut),1);d.save();selected=null;draw()})
@@ -164,7 +197,7 @@ export function spread(book,p,layout,page,message,str){
    return
   }
   const rows=query?all.filter(x=>x.name.toLowerCase().includes(query)):mode==='本页'?here:mode==='全书'?all:memo.clips
-  make(body,'p',query?'找到 '+rows.length+' 个知识点':mode==='摘录'?'点击摘录，回到原页':mode==='本页'?(layout?'点击标记，或框选公式和图形。':'点击知识点开始探索。'):'按教材页码排列')
+  make(body,'p',query?'找到 '+rows.length+' 个知识点':mode==='摘录'?'点击摘录，回到原页':mode==='本页'?(layout?'点击标记，或框选文字和图形。':'点击知识点开始探索。'):'按教材页码排列')
   if(!rows.length){
    make(body,'p',query?'换个关键词试试。':mode==='摘录'?'还没有保存摘录。':'这一页没有收录知识点。')
    if(!query&&mode==='本页'){
@@ -215,7 +248,7 @@ export function spread(book,p,layout,page,message,str){
    if(intent==='hint')d.hintCut=memo.clips[0]
    if(intent==='ask')d.askCut=memo.clips[0]
    await d.save()
-   if(d.memo.page===p){d.mode='摘录';d.pending={n,cut:memo.clips[0]};spread(book,p,layout,page,message,str);if(intent==='pad')body.querySelector('.clipPad')?.click();if(intent==='lab')d.launch(p,n,memo.clips[0])}
+   if(d.memo.page===p){d.mode='摘录';d.pending={n,cut:memo.clips[0]};spread(book,p,layout,page,message,str);if(intent==='pad')body.querySelector('.clipPad')?.click();if(intent==='lab')$('pageLab').click()}
   }catch{message('摘录未保存，请检查浏览器存储空间。')}
  }
  desk(book,p,page,layout,mode,c=>choose(find(c),c))

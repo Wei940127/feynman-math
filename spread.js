@@ -1,8 +1,9 @@
+import {runTool} from './finder.js'
 import {pad} from './pad.js'
 import {objectCard} from './practice.js'
 import {desk} from './desk.js?v=4'
 import {selectArea,formulaLab} from './selection.js?next=1'
-import {workshop} from './workshop.js?practice=1'
+import {workshop} from './workshop.js?finder=1'
 const $=id=>document.getElementById(id)
 function make(parent,tag,text='',cls='',action){
  const el=document.createElement(tag)
@@ -174,6 +175,7 @@ export function spread(book,p,layout,page,message,str){
  }
  search.oninput=()=>{selected=null;draw()}
  function toggle(on){
+  $('toolHint').textContent=on?'在课本上拖框，松开后选择例题提示、问老师或放入草稿纸。':layout?'框选题目可以看提示、问老师或在草稿纸上演算。':'点击知识点，或打开草稿纸边读边算。'
   drag=null;ink.classList.toggle('drawing',on);pen.textContent=on?'取消框选':'框选高亮';pen.classList.toggle('sel',on)
   ink.querySelector('.draft')?.remove()
  }
@@ -212,6 +214,7 @@ export function spread(book,p,layout,page,message,str){
   }catch{message('摘录未保存，请检查浏览器存储空间。')}
  }
  desk(book,p,page,layout,mode,c=>choose(find(c),c))
+ if(d.tool){const id=d.tool;delete d.tool;queueMicrotask(()=>runTool(id))}
  if(selected)choose(selected.n,selected.cut)
  else {if(mode==='本页'&&!here.length&&all.length)mode='全书';draw()}
 }

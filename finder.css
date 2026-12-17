@@ -1,0 +1,46 @@
+#findTools,.readingTools button{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:9px;font-weight:600}
+#findTools{background:#e6efe8;color:#145b50;padding:10px 14px;border:1px solid #c8dccd}
+#finder{width:min(590px,94vw);max-height:85dvh;padding:20px;border:0;background:#fffefa;border-radius:20px}
+#finder>div{display:flex;justify-content:space-between;align-items:center;font-size:20px}
+#finder input{width:100%;margin:10px 0;background:white}
+#finder section{max-height:55dvh;overflow:auto}
+#finder h3{font-size:14px;color:#587168;margin:10px 0}
+#finder button,.shortcuts button{color:#17483d}
+#finder section button,.shortcuts #paths button,.shortcuts #journal button{display:grid;grid-template-columns:30px 1fr;align-items:center;gap:3px 8px;width:100%;text-align:left;background:transparent;border:0;font-size:15px;font-weight:600;padding:10px;border-radius:10px}
+#finder svg,.shortcuts svg{grid-row:1/3;color:#187262;justify-self:center}
+#finder small,.shortcuts small{grid-column:2;font-size:13px;color:#576f66;font-weight:400}
+#finder section button:is(:hover,:focus-visible),.shortcuts button:hover{background:#eaf3ea!important}
+.deskGrid{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:28px;margin-top:22px}
+#library{grid-area:1/1;min-width:0}
+#library .libHead{margin-top:0}
+.shortcuts{background:#fffefa;border:1px solid #dce3d9;border-radius:16px;padding:14px;align-self:start}
+.shortcuts h2{margin:0 0 8px 8px;font-size:18px}
+.shortcuts #paths,.shortcuts #journal{margin:0;display:grid;gap:2px}
+.shortcuts #paths button:last-child{order:-1;background:#e6f1e8}
+.shortcuts #paths.reviewDue button:first-child{display:block;background:#fff2d7}
+#reader .readingTools{display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 6px 4px;flex-wrap:wrap;background:white}
+#reader .readingTools button{font-size:14px;padding:8px 10px;min-height:36px}
+#reader .readingTools #scratch{color:white;background:#146352}
+#reader .readingTools #pageLab{background:#e3f1ec;color:#145a4d}
+#reader #toolHint{font-size:13px;text-align:center;background:white;padding:3px 8px 8px;color:#49635a}
+.inquiry .challengeJump{color:#904219;background:#ffebcf;padding:6px 12px;font-size:14px;margin:4px 10px;border-radius:9px}
+@media(max-width:900px){
+.deskGrid{grid-template-columns:1fr;gap:12px}
+.shortcuts{grid-row:2}
+.shortcuts #paths,.shortcuts #journal{grid-template-columns:repeat(2,minmax(0,1fr))}
+header nav{gap:6px}
+header nav .brand{margin-right:auto}
+}
+@media(max-width:730px){
+header nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));height:auto;overflow:visible;gap:3px;padding:6px 0}
+header nav button,header nav #notes{font-size:13px;padding:6px 2px;justify-content:center;margin:0}
+header nav .brand{grid-column:1;justify-content:flex-start}
+header nav #findTools{grid-area:1/3/2/5;font-size:14px;padding:7px}
+header nav .active:after{bottom:0}
+#method{grid-area:1/2/2/3}
+#reader .readingTools button{font-size:13px;padding:6px;gap:3px}
+#reader .readingTools{gap:4px}
+#reader .readingTools svg{width:16px}
+.shortcuts #journal button,.shortcuts #paths button{padding:7px 4px;grid-template-columns:22px 1fr;font-size:14px}
+}
+#reader #undoStroke:disabled{display:none}

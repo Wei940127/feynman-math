@@ -1,6 +1,6 @@
 import {pad} from './pad.js'
 import {symmetry} from './symmetry.js?v=4'
-import {inquiry} from './inquiry.js?practice=1'
+import {inquiry} from './inquiry.js?finder=1'
 import {labs,matchLab} from './labs.js?explore=1'
 import {formulaLab} from './selection.js?next=1'
 

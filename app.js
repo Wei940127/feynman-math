@@ -1,7 +1,7 @@
 import {unmountDesk} from './desk.js?v=4'
-import './help.js?practice=1'
-import {spread} from './spread.js?practice=1'
-import {setup,upload,hideAtlas,renderDesk,padNotes} from './atlas.js?practice=1'
+import './help.js?finder=1'
+import {spread} from './spread.js?finder=1'
+import {setup,upload,hideAtlas,renderDesk,padNotes} from './atlas.js?finder=1'
 const $=s=>document.querySelector(s), el=(tag,str,parent)=>{const n=document.createElement(tag);n.textContent=str;parent.append(n);return n}
 const paths={note:'M5 3H20V21H5ZM9 3V21M12 9H17M12 13H16',upload:'M12 16V3M6 9L12 3L18 9M3 15V20Q3 21 5 21H19Q21 21 21 20V15',lock:'M5 10H19V21H5ZM8 10V7A4 4 0 0 1 16 7V10M12 14V17'}
 for(const i of document.querySelectorAll('i')){
@@ -48,13 +48,13 @@ function go(i){
  Array.from($('#tabs').children).forEach((b,j)=>b.classList.toggle('on',i===j))
  $('#answer').value=record.answers[i]
  $('#recall').hidden=i!==2||!record.answers[1];$('#recall').textContent='刚才的讲解\n'+record.answers[1]
- $('#last').disabled=!i;$('#forward').textContent=i===3?'回顾本页':'下一步 →'
+ $('#last').disabled=!i;$('#exerciseNext').textContent=i===3?'回顾本页':'下一步 →'
  $('#check').textContent=['可以画图、试数，或写下还没弄明白的问题。','卡住也可以写下来，下一步会打开原页。','检查条件、例子和理由是否一致。','一个例子能否说明所有情况？'][i]
 }
 $('#peek').onclick=()=>{$('#paper').hidden=false;$('#closed').hidden=true}
 $('#answer').oninput=save;$('#topic').oninput=()=>{hint();save()}
 $('#last').onclick=()=>go(step-1)
-$('#forward').onclick=()=>{
+$('#exerciseNext').onclick=()=>{
  if(!record)return
  if(!$('#answer').value.trim())return message('先写下你的想法或疑问，也可以点上方标签自由切换。')
  save()

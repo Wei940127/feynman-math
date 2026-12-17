@@ -1,10 +1,11 @@
+import {finder,arrange} from './finder.js'
 import {today} from './practice.js'
 import {listPads} from './pad.js'
 export function padNotes(host){listPads(host,books,data,save)}
-import {bookLab} from './booklab.js?practice=1'
+import {bookLab} from './booklab.js?finder=1'
 import {directory,records} from './review.js'
 import {backupPanel} from './backup.js'
-import {paths} from './pathways.js?practice=1'
+import {paths} from './pathways.js?finder=1'
 import {library} from './library.js?next=1'
 import {mountShot,isPdf} from './shot.js?next=1'
 import {read,store,indexBook,temporary} from './shelf.js?next=1'
@@ -78,6 +79,11 @@ async function init(){
 }
 export async function setup(actions){
  api=actions
+ finder(id=>{
+  const b=books.find(b=>b.id===data.lastBook)||books.at(-1)
+  if(!b){api.message('请先添加一本教材，再使用课本工具。');$('#addBook').focus();return}
+  open(b,null,null,id).catch(e=>api.message(reason(e)))
+ })
  $('#globalLab').onclick=()=>$('#reader').hidden?launchLab():$('#pageLab').click()
  $('#atlasLink').onclick=()=>{if(!busy)show()}
  $('#file').multiple=true
@@ -96,6 +102,7 @@ export function renderDesk(){
  today($('#today'),books,data,(b,p,n)=>open(b,p,n).catch(e=>api.message(reason(e))),launchLab,save)
  records(books,data,api.notes,save,(b,n)=>open(b,n.p,n).catch(e=>api.message(reason(e))))
  paths(books,data,save,(b,n)=>open(b,n.p,n).catch(e=>api.message(reason(e))),()=>launchLab())
+ arrange()
  library(books,data,api.parse,async b=>{
   try{await open(b)}catch(e){api.message(reason(e))}
  },temporary)
@@ -284,7 +291,7 @@ function inspect(){
  ${btn('修正此来源的名称','rename')}${btn('隐藏此候选','hide')}`
  if(isPdf(r))mountShot($('#sideShot'),r,api.parse)
 }
-async function open(b,p,pending){
+async function open(b,p,pending,tool){
  const f=await read('sources',b.id)
  if(!f)return api.message('请重新添加原教材。')
  const raw=await api.parse(f,b.id)
@@ -292,7 +299,7 @@ async function open(b,p,pending){
  filter=b.id
  data.lastBook=b.id;const memo=(data.reading??={})[b.id]??={clips:[],page:1}
  memo.opened=Date.now()
- raw.desk={memo,save,launch:(page,node,cut)=>launchLab({book:b,page,node,cut}),outline:b.outline||b.nodes.filter(x=>x.kind?.startsWith('鲁教版')).map(x=>({...x,depth:x.kind.split(' · ')[1]===x.name?0:1})),
+ raw.desk={memo,save,tool,launch:(page,node,cut)=>launchLab({book:b,page,node,cut}),outline:b.outline||b.nodes.filter(x=>x.kind?.startsWith('鲁教版')).map(x=>({...x,depth:x.kind.split(' · ')[1]===x.name?0:1})),
   record:k=>data.practice?.[k],
   log:(k,fields)=>{const map=data.practice??={};map[k]={...map[k],...fields,time:Date.now(),book:b.id};return save()},
   related:k=>links.filter(([a,z,t])=>z===k&&t==='先修').map(([a])=>a),

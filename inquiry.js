@@ -65,7 +65,19 @@ export function inquiry(host,{name,page,source='',lab,notes={},save=()=>{},gener
    field(station,'这一次改变的条件',rec.condition,v=>patch({condition:v}))
    field(station,'观察或计算的结果',rec.answer,v=>patch({answer:v}))
   }
-  if(tool)challenge(body,tool[0],rec,save)
+  if(tool){
+   challenge(body,tool[0],rec,save)
+   const quest=body.querySelector('.quest')
+   if(quest){
+    const jump=action(body,'动手挑战 →',()=>{
+     quest.open=true
+     quest.scrollIntoView({block:'center'})
+     quest.querySelector('summary').focus({preventScroll:true})
+    })
+    jump.className='challengeJump'
+    body.insertBefore(jump,body.querySelector('.observe'))
+   }
+  }
   if(plan||!tool)add(body,'small',task.observe)
   const actions=add(body,'div','','recordButtons'),timeline=add(body,'div','','sampleLog')
   const status=add(body,'small');status.setAttribute('role','status')

@@ -1,0 +1,24 @@
+.wordTools,.wordPanel>div,.wordFilters{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:7px 0}
+#collection .wordTools button{flex:1;background:#e5f2ed;color:#115747;font-weight:600;padding:7px 2px}
+.wordPanel span{font-size:18px;color:#165f54;letter-spacing:.03em}
+.wordPanel a{font-size:12px;color:#527469;margin-left:auto}
+.wordPanel blockquote,.wordPanel p{margin:4px 0}
+.wordPanel>div:first-of-type,.wordPanel>div:last-of-type{justify-content:space-between}
+.wordPanel>div:nth-of-type(3){display:block}
+.wordPanel>div:nth-of-type(3) small{display:inline-block;margin-right:8px}
+.wordsDialog.coverWords{box-shadow:0 0 0 100vmax #f8f9f5;background:#fff}
+.wordsDialog.coverWords::backdrop{background:#f8f9f5}
+.wordsDialog input{width:100%;box-sizing:border-box;padding:14px;margin:10px 0;border-radius:10px;border:1px solid #8cad9f;font-size:18px}
+.wordsDialog section button.primary{background:#105e50;color:#fff}
+.wordsDialog.vocabMap{width:min(880px,95vw);padding:20px;max-height:92dvh}
+.vocabMap h2,.vocabMap p{margin:4px 0}
+.vocabMap progress{width:100%;accent-color:#166858}
+.vocabMap .wordFilters button{width:auto;margin:4px 0;font-size:14px;padding:7px}
+.wordFilters button[aria-pressed=true]{background:#155d50;color:#fff}
+.wordGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:8px;max-height:48dvh;overflow:auto;padding-right:6px}
+.vocabMap .wordGrid button{margin:0;background:#f4f6f5;border-left:4px solid #b8c8c0;font-weight:600}
+.wordGrid button[data-state="学习中"]{background:#e6f0ff;border-color:#5984bc}
+.wordGrid button[data-state="已巩固"]{background:#d5efe7;border-color:#137565}
+.wordGrid button:is([data-state="待重练"],[data-state="到期"]){background:#fff0dc;border-color:#d98132}
+.wordGrid small{font-weight:400;margin:0}
+@media(max-width:520px){.wordGrid{max-height:40dvh}.vocabMap .wordFilters button{font-size:12px;padding:4px}}

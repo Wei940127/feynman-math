@@ -1,5 +1,5 @@
 import {wordBoxes} from './wordgrid.js'
-import {wordCard} from './wordcard.js'
+import {wordCard,wordTools} from './wordcard.js?study=1'
 import {subjectBar,explore} from './explore.js'
 import {readerUI,assistant} from './zy2.js?all=3'
 import {runTool} from './finder.js?zy=3'
@@ -70,6 +70,7 @@ export function spread(book,p,layout,page,message,str){
   d.pending={n};spread(book,p,layout,page,message,str)
  }
  const search=make(top,'input');search.placeholder=d.vocabulary?'搜索单词或释义 · '+all.filter(x=>x.entries).length+' 词':'在全书中找知识点';search.type='search';search.setAttribute('aria-label',search.placeholder)
+ if(d.vocabulary)wordTools(top,d,all,choose)
  const filters=make(top,'div','','filters'),body=make(rail,'div','','terms')
  $('scratch').disabled=false
  $('scratch').onclick=()=>pad(memo,p,d.save)
@@ -200,7 +201,7 @@ export function spread(book,p,layout,page,message,str){
    }
    return
   }
-  const rows=query?all.filter(x=>x.name.toLowerCase().includes(query)||x.entries?.some(v=>v.meaning.includes(query))):mode==='本页'?here:mode==='全书'?all:memo.clips
+  const rows=query?all.filter(x=>x.name.toLowerCase().includes(query)||x.entries?.some(v=>v.meaning.includes(query))||(x.entries&&d.lexicon?.[x.name.toLowerCase()]?.[1]?.includes(query))):mode==='本页'?here:mode==='全书'?all:memo.clips
   make(body,'p',query?'找到 '+rows.length+' 个知识点':mode==='摘录'?'点击摘录，回到原页':mode==='本页'?(d.vocabulary?'点原文单词，听读或练拼写。':layout?'点击标记，或框选文字和图形。':'点击知识点开始探索。'):'按教材页码排列')
   if(!rows.length){
    make(body,'p',query?'换个关键词试试。':mode==='摘录'?'还没有保存摘录。':'这一页没有收录知识点。')
